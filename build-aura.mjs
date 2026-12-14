@@ -8,7 +8,7 @@ for(const file of (await fs.readdir('assets')).sort())if(file.endsWith('.webp'))
 const read=file=>fs.readFile(file,'utf8')
 const css=(await read('style.css')).replace('@bangers',root+'assets/bangers.woff2').replace('@outfit',root+'assets/outfit.woff2')
 const code=await read('squeeze.min.js')
-const scriptRev=process.argv[3]||'42c7cb61158c0036885b932e4f1ef327cd7edac7'
+const scriptRev=process.argv[3]||'769825448da4acbdce6910e8debc832ca17c39cc'
 let boot=code
 if(scriptRev){
  if(!/^[0-9a-f]{40}$/.test(scriptRev))throw Error('Expected the Git revision containing the built JS')
