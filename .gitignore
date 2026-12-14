@@ -1,0 +1,9 @@
+node_modules
+.DS_Store
+__pycache__/
+*.blend1
+water/flip/fizz/
+water/cycles/frames/
+water/cycles/studio/
+water/cycles/flight.bin
+water/cycles/lighting*.webp
