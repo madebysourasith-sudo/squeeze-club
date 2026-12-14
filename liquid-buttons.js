@@ -1,17 +1,48 @@
-// A button owns its lens. No full-page animation loop or simulated clicks.
+import {waterLens} from './water-lens.js'
+
 const surface='.pill,.cart,.round,#sfx,#dock>button,.ingredient button,#shuffle'
 const element=e=>e.target.closest?.(surface)
 const clamp=x=>Math.max(0,Math.min(1,x))
 export function liquidButtons(reduce){
- let held,point
+ let held,point,lastX
  const fine=matchMedia('(hover:hover) and (pointer:fine)')
+ const lenses=new WeakMap()
+ const sizes=new ResizeObserver(entries=>{
+   for(const {target,contentRect:r} of entries)lenses.get(target.parentElement)?.resize(r.width,r.height)
+ })
+ function install(root){
+   for(const b of root.querySelectorAll(surface)){
+     if(b.querySelector('.water-lens'))continue
+     const canvas=document.createElement('canvas')
+     canvas.className='water-lens'
+     canvas.setAttribute('aria-hidden','true')
+     const lens=waterLens(canvas)
+     if(!lens)continue
+     b.append(canvas)
+     lenses.set(b,lens)
+     sizes.observe(canvas)
+   }
+ }
+ install(document)
+ // Cart controls are replaced when the user switches panels.
+ const content=document.getElementById('content')
+ const observe=new MutationObserver(records=>{
+   for(const record of records)for(const node of record.removedNodes){
+     if(node.nodeType===1)node.querySelectorAll('.water-lens').forEach(canvas=>sizes.unobserve(canvas))
+   }
+   install(content)
+ })
+ observe.observe(content,{childList:true})
+ reduce.addEventListener('change',()=>{
+   for(const b of document.querySelectorAll(surface))lenses.get(b)?.reset()
+ })
  function position(b,e){
    const r=b.getBoundingClientRect()
    const x=e?clamp((e.clientX-r.left)/r.width):.5
    const y=e?clamp((e.clientY-r.top)/r.height):.5
    b.style.setProperty('--glint',15+x*70+'%')
    b.style.setProperty('--rise',y*50+'%')
-   return {x,y,w:r.width,h:r.height}
+   return {x,y}
  }
  function press(b,e){
    release(false)
@@ -20,50 +51,32 @@ export function liquidButtons(reduce){
    b.classList.add('pressed')
    if(reduce.matches)return
    point=position(b,e)
-   const {w,h,x,y}=point
-   // The first bright rim expands from the point of contact.
-   const d=2*Math.hypot(w*Math.max(x,1-x),h*Math.max(y,1-y))
-   b.querySelector('.wavelet')?.remove()
-   const wave=document.createElement('i')
-   wave.className='wavelet'
-   wave.setAttribute('aria-hidden','true')
-   wave.style.cssText='left:'+x*100+'%;top:'+y*100+'%;width:'+d+'px'
-   b.append(wave)
-   const a=wave.animate([{transform:'scale(.02)',opacity:.98},{opacity:.68,offset:.29},{transform:'scale(1)',opacity:0}],{duration:590,easing:'cubic-bezier(.15,.62,.32,1)',fill:'both'})
-   a.onfinish=()=>wave.remove()
+   lenses.get(b)?.press(point.x,point.y)
  }
- function release(committed){
+ function release(commit){
    if(!held)return
    const b=held
    held=null
    b.classList.remove('pressed')
-   if(!committed||reduce.matches||!point||!b.isConnected){
-     b.querySelector('.wavelet')?.remove()
-     return
-   }
-   const {x,y,w,h}=point
-   b.animate([{scale:'.958 .92'},{scale:'1.018 1.045',offset:.45},{scale:'1 1'}],{duration:300,easing:'ease-out'})
-   // Rising beads remain clipped inside the lens, even in the modal top layer.
-   for(let i=0;i<(w>100?8:4);i++){
-     const drop=document.createElement('i')
-     drop.className='microbubble'
-     drop.setAttribute('aria-hidden','true')
-     const r=(i*3)%7+4
-     drop.style.cssText='width:'+r+'px;left:'+clamp(x+Math.cos(i*2.4)*Math.min(.36,58/w))*100+'%;top:'+Math.min(.94,y+.18+i*.065)*100+'%'
-     b.append(drop)
-     const dx=8*Math.sin(i*3.8)
-     const a=drop.animate([{transform:'scale(.1)',opacity:0},{transform:'translate('+dx+'px,-7px)',opacity:.92,offset:.26},{transform:'translate('+(-dx)+'px,'+(-h)+'px) scale(.45)',opacity:0}],{duration:430+i%4*76,delay:i*18,fill:'both',easing:'ease-out'})
-     a.onfinish=()=>drop.remove()
-   }
+   if(!point||reduce.matches||!b.isConnected)return
+   lenses.get(b)?.release(point.x,commit)
+   if(commit)b.animate([{scale:'.958 .92'},{scale:'1.018 1.045',offset:.45},{scale:'1 1'}],{duration:300,easing:'ease-out'})
  }
  document.addEventListener('pointermove',e=>{
-   if(!fine.matches||reduce.matches||e.pointerType==='touch')return
+   if(reduce.matches||e.pointerType==='touch'||!fine.matches)return
    const b=element(e)
-   if(b&&!b.disabled)position(b,e)
+   if(!b||b.disabled)return
+   const {x}=position(b,e)
+   const delta=lastX==null?0:x-lastX
+   if(lastX==null||Math.abs(delta)>.012){
+     lenses.get(b)?.stir(x,lastX==null ? .14 : Math.min(.095,Math.abs(delta)*.32))
+     lastX=x
+   }
  })
  document.addEventListener('pointerout',e=>{
    const b=element(e)
    if(!b||b.contains(e.relatedTarget))return
+   lastX=null
    b.style.removeProperty('--glint')
    b.style.removeProperty('--rise')
    if(b===held&&e.pointerType!=='touch')release(false)

@@ -582,22 +582,7 @@ button#sfx:is(.corner,[aria-pressed=true]){background:var(--tint)}
 #mix button#add-mix{--tint:#ffdf33ed;--depth:#c9680090;--bounce:#fffede;--edge:#a9680c80;color:#013c2b;text-shadow:none}
 button#shuffle{--tint:#003624ad;padding:.56em .94em}
 button#shuffle:hover{text-decoration:none}
-/* Move the liquid level independently of the highlight on the lens. */
-button:is(.pill,.cart,#dock>button,#shuffle,#sfx):after{
- background-image:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 60' preserveAspectRatio='none'%3E%3Cpath fill='%23e7ffff' fill-opacity='.12' d='M0 20Q30 5 60 20T120 20T180 20T240 20V60H0Z'/%3E%3Cpath stroke='%23fff' stroke-opacity='.44' fill='none' d='M0 20Q30 5 60 20T120 20T180 20T240 20'/%3E%3Ccircle cx='24' cy='20' r='3' fill='none' stroke='white' stroke-opacity='.65'/%3E%3Ccircle cx='31' cy='24' r='1.5' fill='white'/%3E%3Ccircle cx='176' cy='35' r='2.4' fill='none' stroke='white' stroke-opacity='.75'/%3E%3C/svg%3E");
- inset:0;border-radius:0;box-shadow:none;
- background-size:8em 84%;background-repeat:repeat-x;
- background-position:0 57%;transform:translateY(47%);opacity:.8;
- transition:transform .55s cubic-bezier(.22,.7,.18,1),background-position .8s ease-out
-}
-@media(hover:hover) and (pointer:fine){
- button:is(.pill,.cart,#dock>button,#shuffle,#sfx):enabled:hover:after{transform:translateY(23%);background-position:3.5em 57%,0 0}
-}
-button.pressed:is(.pill,.cart,#dock>button,#shuffle,#sfx):enabled:after{
- transform:translateY(-8%);background-position:-2em 57%;transition-duration:.24s
-}
-
+.water-lens{pointer-events:none;z-index:-1;border-radius:inherit}
 button.round,.ingredient button{min-width:44px;min-height:44px;font-weight:680}
 button:is(.round,.ingredient button):before{
  background:radial-gradient(ellipse 29% 10% at var(--glint,35%) 10%,#ffffffe6,transparent 100%),
@@ -615,9 +600,6 @@ button[data-panel=cart] span{background:#fffce3;color:#112916;font-size:.84em;li
 #add-mix>svg{background:#003e2be8;color:var(--cream)}
 #add-mix,#content .pill{justify-content:space-between;padding-left:1.32em}
 #content .pill{min-height:58px}
-.wavelet,.microbubble{display:block;position:absolute;pointer-events:none;aspect-ratio:1;border-radius:50%;z-index:-1;translate:-50% -50%}
-.wavelet{border:2px solid #ffffffe3;background:radial-gradient(circle,transparent 39%,#fff5 59%,#fff1 64%,#fff9 69%,transparent 71%);box-shadow:0 0 6px #09382c55,inset 0 0 10px white}
-.microbubble{border:1px solid #fffd;background:radial-gradient(circle at 32% 24%,white 9%,transparent 31%);box-shadow:inset 0 -1.5px 1px #fffd,0 1px 2px #062d2866}
 button.pressed:enabled{scale:.95 .91;transition:scale .07s;filter:brightness(1.1)}
 button:focus-visible{outline:3px solid #111;outline-offset:3px}
 #dock button:focus-visible,.ingredient button:focus-visible,#shuffle:focus-visible{outline-color:#fff}

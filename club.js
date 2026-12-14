@@ -48,7 +48,7 @@ export function club(select,labels,reduce){
  function menu(open){
    jump.hidden=!open
    explore.setAttribute('aria-expanded',open)
-   explore.textContent=open?'Explore −':'Explore +'
+   explore.firstChild.data=open?'Explore −':'Explore +'
  }
  explore.onclick=()=>menu(jump.hidden)
  document.addEventListener('click',e=>{if(!jump.hidden&&e.target!==explore)menu(false)})
