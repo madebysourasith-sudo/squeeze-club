@@ -49,7 +49,7 @@ node water/flip/check.mjs
 
 `aura.html` contains the editable markup and CSS, with the hero artwork visible while the 3D scene loads. This edition requires internet access. It uses pinned GitHub assets and a jsDelivr script with a SHA-384 integrity check.
 
-Run `node build-aura.mjs` to reproduce the current Aura file. After modifying the scene, build and push the new assets and script first. Then run `node build-aura.mjs <assets-commit-sha> <script-commit-sha>` with the full commit hashes and import the resulting HTML into Aura.
+Run `node build-aura.mjs` to reproduce the current Aura file. The production bundle and the Three.js license also live on `codex/aura-runtime` so the script can be served within the CDN package size limit. After modifying the scene, rebuild, commit the results to `main`, then put the same `squeeze.min.js` on the runtime branch. Use that branch’s commit for the script and the commit containing the media for the assets. Run `node build-aura.mjs <assets-commit-sha> <script-commit-sha>` with the full commit hashes and import the resulting HTML into Aura.
 
 ## Credits
 
