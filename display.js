@@ -7,7 +7,7 @@ export function canLibrary(can){
    const label=model.children[0]
    const src=label.material
    label.material=new T.ShaderMaterial({vertexShader:src.vertexShader,fragmentShader:src.fragmentShader,
-     uniforms:{...src.uniforms,opened:{value:0},spotlight:{value:0},flavor:{value:index}}})
+     uniforms:{...src.uniforms,spotlight:{value:0},flavor:{value:index}}})
    return model
  })
 }

@@ -220,19 +220,23 @@ export function splash(world,flavor,labelMap){
    let n=0
    for(const d of particles){
      const {jet,angle,speed,height,size,delay,stretch}=d
-     const u=jet?(p-.232-delay*.7)*5.2:age-delay*1.3
+     // A brief pressure mist at the leading edge, followed by larger drops.
+     const fine=jet&&delay<.026
+     const u=jet?(p-.234-delay*.73)*(fine?9.4:5.6):age-delay*1.3
      if(u<=0||u>=(jet?1:1.29))continue
      const a=angle+.54*u+.023*Math.sin(6.*u+angle)
      const r=speed*u*(jet?.73:1)
-     const x=Math.cos(a)*r*(L.narrow?.7:1)-(jet?.355*Math.sin(streams.rotation.y):0)
-     const z=Math.sin(a)*r
-     const y=jet?2.03+(height+1.66)*u-3.3*u*u:
+     const nozzle=jet?.201+.095*ease(delay,.016,.055):0
+     const spread=jet?.035+stretch*.078:0
+     const x=Math.cos(a)*(r+spread)*(L.narrow?.7:1)-nozzle*Math.sin(streams.rotation.y)
+     const z=Math.sin(a)*(r+spread*.49)-nozzle*Math.cos(streams.rotation.y)
+     const y=jet?1.995+(height+1.66)*u-3.3*u*u:
        1.63+(height-2.69)*u-2.34*u*u-.27*z
      const f=jet?1-ease(u,.33,.92):1-ease(u,1.01,1.29)
-     const s=size*ease(y,-2.24,-1.91)*(jet?1:1-.66*ease(Math.abs(x),1.65,2.5)*ease(y,.08,.55))*(jet?1:.17+.83*ease(Math.abs(x),.63,1.34))*ease(u,0,.14)*f*(jet?.74:1)
+     const s=size*ease(y,-2.24,-1.91)*(jet?1:1-.66*ease(Math.abs(x),1.65,2.5)*ease(y,.08,.55))*(jet?1:.17+.83*ease(Math.abs(x),.63,1.34))*ease(u,0,.14)*f*(jet?(fine?.146:.39):1)
      if(s<.001)continue
-     particle.position.set(x,y,z-(jet?.355*Math.cos(streams.rotation.y):0))
-     particle.scale.set(s,s*(1+stretch*(jet?1.91:.16)),s)
+     particle.position.set(x,y,z)
+     particle.scale.set(s,s*(1+stretch*(jet?.92:.16)),s)
      particle.rotation.z=-Math.atan2(x,y-(jet?2.1:0))
      particle.updateMatrix()
      drops.setMatrixAt(n++,particle.matrix)

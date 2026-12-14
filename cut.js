@@ -41,14 +41,15 @@ export function signature(world,model,flavor){
    const burst=ease(p,.27,.518)
    const drift=ease(p,.64,1)
    const close=approach*(1-burst)
-   const rx=mix(.68,1.052,approach)*(1-burst)+.235*burst+.07*recoil
+   const arc=ease(p,.103,.251)*(1-ease(p,.264,.417))
+   const rx=mix(.68,1.052+.085*arc,approach)*(1-burst)+.235*burst+.07*recoil
    const z=mix(.14,-.22,approach)+.012*burst*(1-drift)-.32*Math.sin(pi*burst)+.44*drift
    const scale=mix(mix(Math.min(h*.192,w*.203),Math.min(h*.408,w*.414),approach),
       Math.min(h*.176,w*(narrow?.204:.152)),burst)
    const s=scale*(1+.062*recoil-.14*drift)
    const x=.5*w-(-Math.sin(z))*2.02*s*(1-burst)+.032*w*Math.sin(pi*burst)
    const y=h*(.5-.01*close)+2.02*s*Math.cos(z)*Math.cos(rx)*(1-burst)*(.46+.54*approach)
-   const spin=.21*(1-approach)+.24*recoil+pi*2*burst+.28*drift
+   const spin=.21*(1-approach)-.83*arc+.16*recoil+pi*2*burst+.28*drift
    return {x,y,s,z:z+.021*Math.sin(time*1.45)*burst,rx,yaw:spin}
  }
  function draw(L,follow,t,camera,quiet,fruit,renderer){

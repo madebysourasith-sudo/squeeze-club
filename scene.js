@@ -1,3 +1,4 @@
+import {canEnd,outerShell} from './lid.js'
 import {beads} from './patina.js'
 import {geometry} from './studio.js'
 import * as T from 'three'
@@ -43,7 +44,7 @@ const vertexShader=`
  }`
 const fragmentShader=`
  uniform sampler2D labels,dew,mark;
- uniform float flavor, sweep, spotlight, opened;
+ uniform float flavor, sweep, spotlight;
  uniform bool metal;
  varying vec3 N,P;
  float sq(float x){return x*x;}
@@ -84,23 +85,7 @@ const fragmentShader=`
      float radius=length(P.xz);
      brushed+=.31*band(radius,.688,.006)-.12*band(radius,.668,.008)
        -.16*band(radius,.61,.009)+.12*band(radius,.59,.009);
-     float depression=length((P.xz+vec2(0.,.355))*vec2(.785,1.));
-     brushed-=.15*band(depression,.269,.009);
-     brushed+=.16*band(depression,.235,.011);
      vec3 plate=vec3(.975,.976,1.)*(brushed+.084*cos(6.*phi)+.06*P.z);
-     vec2 shade=(P.xz-vec2(.024,.235+opened*.035))/vec2(.23,.44);
-     plate*=1.-.51*(1.-smoothstep(.76,1.31+opened*.25,length(shade)));
-     vec3 hole=vec3(.06,.032,.015)+vec3(.2,.175,.15)*band(depression,.225,.017);
-     // Condensation on the lid catches the moving key during the close-up.
-     if(cap>.5&&radius<.61&&depression>.29&&length(shade)>1.06){
-       vec4 bead=texture2D(dew,P.xz*vec2(.32,.45)+.5);
-       vec2 droplet=bead.rg*2.-1.;
-       float edge=length(droplet);
-       float lightspot=exp(-38.*dot(droplet-vec2(-.3,.41),droplet-vec2(-.3,.41)));
-       vec3 tinted=plate*(.71-.27*droplet.y)+.63*band(edge,.84,.125)+lightspot;
-       plate=mix(plate*(1.-.26*bead.a),tinted,bead.b);
-     }
-     plate=mix(plate,hole,opened*(1.-smoothstep(.233,.25,depression)));
      col=mix(col,plate,cap*(1.-smoothstep(.702,.755,radius)));
      col+=spotlight*(1.-cap*.87)*(.18*band(r.x,sweep,.137)+.19*band(r.z,.9,.065));
      if(abs(P.y)<.8){
@@ -170,9 +155,9 @@ export function buildCan(image){
  const flavor={value:0}
  const dew=sharedDew??=condensation()
  const mark=sidePrint()
- const sweep={value:0},spotlight={value:0},opened={value:0}
+ const sweep={value:0},spotlight={value:0}
  const material=metal=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{
-    flavor,sweep,spotlight,opened,mark:{value:mark},labels:{value:map},metal:{value:metal},dew:{value:dew}
+    flavor,sweep,spotlight,mark:{value:mark},labels:{value:map},metal:{value:metal},dew:{value:dew}
  }})
  const steel=material(true),ink=material(false)
  function part(geo,mat=steel,y=0){
@@ -180,21 +165,14 @@ export function buildCan(image){
    mesh.position.y=y;can.add(mesh);return mesh
  }
  part(geometry('body/ink'),ink)
- part(geometry('body/steel'))
- part(geometry('seams/steel'))
- const dark=new T.MeshBasicMaterial({color:0x524636})
- const opening=part(new T.TorusGeometry(.255,.006,12,80),dark,2.019)
- opening.rotation.x=Math.PI/2;opening.scale.x=1.28;opening.position.z=-.355
- const ring=part(geometry('tab/steel'),steel,2.035)
- ring.rotation.x=-Math.PI/2
+ part(outerShell(geometry('body/steel')))
+ part(outerShell(geometry('seams/steel')))
+ const operate=canEnd(can,sweep,flavor,dew)
  can.add(beads(rng(239)))
  function light(y,t,focus,phase){
    sweep.value=-.39+.33*Math.sin(y*2.1+t*.55)+focus*(.5+.69*Math.sin(phase*14.-.93))
    spotlight.value=focus
-   const up=T.MathUtils.smoothstep(phase,.135,.256)
-   const down=T.MathUtils.smoothstep(phase,.263,.395)
-   ring.rotation.x=-Math.PI/2-(up-down)*.95
-   opened.value=T.MathUtils.smoothstep(phase,.203,.267)*(1-T.MathUtils.smoothstep(phase,.855,.99))
+   operate(phase)
  }
  return {can,pivot,flavor,light,labelMap:map}
 }

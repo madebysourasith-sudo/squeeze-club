@@ -14,21 +14,22 @@ export function spout(common){
    uniform float progress;
    vec3 parcel(float t,float a,float r,float v){
      float d=v*t*(1.+.32*t);
-     return vec3(cos(a)*(.14+d),2.008+t*(r-1.87*t),-.355+sin(a)*(.095+d));
+     float wave=.014*sin(27.*t+a*4.)*smoothstep(0.,.18,t);
+     return vec3(cos(a)*(.118+d)+wave,1.955+t*(r-1.87*t),-.271+sin(a)*(.043+d)+wave);
    }
    void main(){
      float i=float(gl_InstanceID);
      float a=i*2.4-.31;
-     float head=clamp(progress-.044*mod(i,4.),0.,1.);
-     float tail=smoothstep(.34,1.,head)*.955;
+     float head=clamp(progress-.046*mod(i,5.),0.,1.);
+     float tail=smoothstep(.15,.50,head)*max(0.,head-.065);
      float u=.5+.5*position.y;
      float t=mix(tail,head,u);
-     float power=2.23+.68*cos(i*3.1);
+     float power=2.37+.76*cos(i*2.63);
      float speed=.81+.49*sin(8.*i);
      vec3 tangent=normalize(parcel(t+.001,a,power,speed)-parcel(t-.001,a,power,speed));
      vec3 U=vec3(-sin(a),0.,cos(a)),W=cross(U,tangent);
-     float radius=(.024+.015*cos(i*2.1))*(1.-smoothstep(.48,.88,head));
-     float width=radius*smoothstep(0.,.061,head)*(1.45-.94*u+.28*sin(t*41.+i)+1.92*exp(-144.*(u-.92)*(u-.92)));
+     float radius=(.013+.006*cos(i*2.1))*(1.-smoothstep(.43,.80,head));
+     float width=radius*smoothstep(0.,.061,head)*(1.57-.94*u+.33*sin(t*41.+i)+1.38*exp(-144.*(u-.92)*(u-.92)));
      vec3 normalRadial=U*position.x+W*position.z;
      pos=parcel(t,a,power,speed)+width*normalRadial;
      norm=normalize(normalMatrix*(normalRadial+tangent*(position.y*.14+.22*sin(t*39.+i))));
@@ -38,13 +39,13 @@ export function spout(common){
    }`,
    fragmentShader:glassFragment
  })
- const obj=new T.InstancedMesh(geo,mat,7)
+ const obj=new T.InstancedMesh(geo,mat,10)
  obj.frustumCulled=false;obj.renderOrder=3.2
  obj.tick=(p,yaw)=>{
-   obj.visible=p>.232&&p<.343
+   obj.visible=p>.245&&p<.325
    obj.rotation.y=yaw
-   progress.value=(p-.232)/.11
-   opacity.value=T.MathUtils.smoothstep(p,.232,.247)*(1-T.MathUtils.smoothstep(p,.282,.339))
+   progress.value=(p-.245)/.104
+   opacity.value=T.MathUtils.smoothstep(p,.245,.259)*(1-T.MathUtils.smoothstep(p,.282,.325))
  }
  return obj
 }

@@ -16,6 +16,10 @@ Squeeze Club is a concept brand. Prices and product details are illustrative. Th
 
 ![A golden wave wraps around the Yuzu Pop can](previews/desktop-big-fizz.jpg)
 
+[Watch the can open in slow motion](previews/opening.mp4)
+
+The pull tab pivots on a short bridge beside the rivet. Its nose pushes the scored panel inward before the soda foams up through the opening. Scroll backward to see the sequence in reverse.
+
 Blender FLIP supplies 33 liquid poses. Cycles captures light bouncing through the folds of the splash, including reflections of studio panels outside the camera frame. The browser projects two adjacent poses onto the live mesh, blending them in either scroll direction. Three.js handles the fruit, can, bubbles and dynamic refraction. Reflections of the studio are baked into the animation.
 
 [Mobile view](previews/mobile-big-fizz.jpg) · [Before and after](previews/reflets.html) · [Blender Cycles scene](water/cycles/Big%20Fizz%20-%20Cycles.blend)
@@ -27,11 +31,13 @@ Use Node.js 22 and pnpm. The production WebP artwork and binary meshes are alrea
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
+node check-opening.mjs
 node water/flip/check.mjs
 ```
 
 - `shell.html` and `style.css` define the page and responsive layout.
 - `journey.js`, `cut.js` and `encore.js` choreograph the can, camera and finale.
+- `lid.js` builds the hinged lid and drives the pressure release, reflections and shadows.
 - `crest.js`, `optics.js` and `splash.js` handle the liquid geometry and lighting.
 - `water/flip/` and `water/cycles/` contain the Blender tooling. The large simulation cache stays outside the repository.
 - `build.mjs` creates the self-contained `index.html` and the online script `squeeze.min.js`.
