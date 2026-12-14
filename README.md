@@ -1,0 +1,47 @@
+![Squeeze Club — Yuzu Pop!](previews/hero.png)
+
+# Squeeze Club
+
+Follow a chilled soda can from the kitchen to the dance floor in a scroll-driven Three.js product story. Spin the can, switch between Yuzu, Peach and Lime, play the vinyl at Pop Radio and build a custom six-pack.
+
+[Download the standalone HTML](https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/main/index.html) · [Watch the scroll demo](previews/scroll.mp4) · [View the hero artwork](previews/hero.png)
+
+## Run it
+
+Download or clone the repository and open `index.html` in a modern browser. The standalone file includes the scripts, fonts, artwork and animation data. The page supports reduced motion and a static fallback when WebGL 2 is unavailable. Sound starts with user interaction.
+
+Squeeze Club is a concept brand. Prices and product details are illustrative. The demo cart stores selections locally and cannot submit orders or take payments.
+
+## Big Fizz
+
+![A golden wave wraps around the Yuzu Pop can](previews/desktop-big-fizz.jpg)
+
+Blender FLIP supplies 33 liquid poses. Cycles captures light bouncing through the folds of the splash, including reflections of studio panels outside the camera frame. The browser projects two adjacent poses onto the live mesh, blending them in either scroll direction. Three.js handles the fruit, can, bubbles and dynamic refraction. Reflections of the studio are baked into the animation.
+
+[Mobile view](previews/mobile-big-fizz.jpg) · [Before and after](previews/reflets.html) · [Blender Cycles scene](water/cycles/Big%20Fizz%20-%20Cycles.blend)
+
+## Build
+
+Use Node.js 22 and pnpm. The production WebP artwork and binary meshes are already in `assets/`. Blender is optional.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+node water/flip/check.mjs
+```
+
+- `shell.html` and `style.css` define the page and responsive layout.
+- `journey.js`, `cut.js` and `encore.js` choreograph the can, camera and finale.
+- `crest.js`, `optics.js` and `splash.js` handle the liquid geometry and lighting.
+- `water/flip/` and `water/cycles/` contain the Blender tooling. The large simulation cache stays outside the repository.
+- `build.mjs` creates the self-contained `index.html` and the online script `squeeze.min.js`.
+
+## Aura edition
+
+`aura.html` contains the editable markup and CSS, with the hero artwork visible while the 3D scene loads. This edition requires internet access. It uses pinned GitHub assets and a jsDelivr script with a SHA-384 integrity check.
+
+Run `node build-aura.mjs` to reproduce the current Aura file. After modifying the scene, build and push the new assets and script first. Then run `node build-aura.mjs <assets-commit-sha> <script-commit-sha>` with the full commit hashes and import the resulting HTML into Aura.
+
+## Credits
+
+The hero illustration was generated with ImageGen using the Squeeze Club design as reference. Third-party notices are included for [Three.js](assets/three-LICENSE.txt), [Outfit](assets/outfit-LICENSE.txt) and [Bangers](assets/bangers-LICENSE.txt).
