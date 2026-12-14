@@ -16,7 +16,7 @@ Squeeze Club is a concept brand. Prices and product details are illustrative. Th
 
 ![A golden wave wraps around the Yuzu Pop can](previews/desktop-big-fizz.jpg)
 
-[Watch the can open in slow motion](previews/opening.mp4)
+[Watch the can open in slow motion](previews/opening.mp4) · [Watch the full Big Fizz sequence](previews/big-fizz.mp4)
 
 The pull tab pivots on a short bridge beside the rivet. Its nose pushes the scored panel inward before the soda foams up through the opening. Scroll backward to see the sequence in reverse.
 
