@@ -563,7 +563,7 @@ main{overflow:clip}
  .freeze:before{height:23%;bottom:calc(39% - 43vw)}
 }
 
-#boot{position:fixed;inset:0;background:#ffdf32;z-index:9999;display:grid;place-items:center}#boot img{width:100%;height:100dvh;object-fit:contain}#boot button{background:#00380a;color:white;padding:16px;border-radius:30px}</style>
+@media(max-width:639.98px){html.film,html.film body{overflow-x:clip!important;overflow-y:visible!important}}#boot{position:fixed;inset:0;background:#ffdf32;z-index:9999;display:grid;place-items:center}#boot img{width:100%;height:100dvh;object-fit:contain}#boot button{background:#00380a;color:white;padding:16px;border-radius:30px}</style>
 </head>
 <body>
 <div id="boot"><img alt="Squeeze Club — Yuzu Pop!" src="https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/previews/hero.png"></div>
@@ -766,7 +766,7 @@ async function geometryBytes(name){
  window.media[name]=new Uint8Array(await result.arrayBuffer())
 }
 Promise.all(['studio','flight'].map(geometryBytes)).then(()=>{
- const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/gh/madebysourasith-sudo/squeeze-club@6f3f872671282c0efba4e85247a8d9d5df84f702/squeeze.min.js";script.crossOrigin="anonymous";script.integrity="sha384-u9WYwjZNnNAoBUMBbtmrYrpRgV6eGa1UFBtPRsWk+RbVHvyQF4p10OiYn8tjXlAL";script.onerror=failed;document.body.appendChild(script)
+ const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/gh/madebysourasith-sudo/squeeze-club@42c7cb61158c0036885b932e4f1ef327cd7edac7/squeeze.min.js";script.crossOrigin="anonymous";script.integrity="sha384-/i1t3k3+NWuHJMAtlLf5eTFU090x9Jf4Q841l3JEenRp9GRqKvA8bAb7CWJigENZ";script.onerror=failed;document.body.appendChild(script)
  const cover=document.getElementById('boot')
  function reveal(){
    if(document.documentElement.classList.contains('film')||document.querySelector('.stage-still')||document.documentElement.classList.contains('still'))cover.remove()

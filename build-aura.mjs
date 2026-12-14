@@ -8,7 +8,7 @@ for(const file of (await fs.readdir('assets')).sort())if(file.endsWith('.webp'))
 const read=file=>fs.readFile(file,'utf8')
 const css=(await read('style.css')).replace('@bangers',root+'assets/bangers.woff2').replace('@outfit',root+'assets/outfit.woff2')
 const code=await read('squeeze.min.js')
-const scriptRev=process.argv[3]||'6f3f872671282c0efba4e85247a8d9d5df84f702'
+const scriptRev=process.argv[3]||'42c7cb61158c0036885b932e4f1ef327cd7edac7'
 let boot=code
 if(scriptRev){
  if(!/^[0-9a-f]{40}$/.test(scriptRev))throw Error('Expected the Git revision containing the built JS')
@@ -36,7 +36,7 @@ Promise.all(['studio','flight'].map(geometryBytes)).then(()=>{
  setTimeout(()=>cover.remove(),6000)
 }).catch(failed)
 </script>`
-const head='<link rel="preconnect" href="https://raw.githubusercontent.com"><link rel="preload" as="image" crossorigin href="'+media.labels+'"><style>'+css+'\n#boot{position:fixed;inset:0;background:#ffdf32;z-index:9999;display:grid;place-items:center}#boot img{width:100%;height:100dvh;object-fit:contain}#boot button{background:#00380a;color:white;padding:16px;border-radius:30px}</style>'
+const head='<link rel="preconnect" href="https://raw.githubusercontent.com"><link rel="preload" as="image" crossorigin href="'+media.labels+'"><style>'+css+'\n@media(max-width:639.98px){html.film,html.film body{overflow-x:clip!important;overflow-y:visible!important}}#boot{position:fixed;inset:0;background:#ffdf32;z-index:9999;display:grid;place-items:center}#boot img{width:100%;height:100dvh;object-fit:contain}#boot button{background:#00380a;color:white;padding:16px;border-radius:30px}</style>'
 let html=(await read('shell.html')).replace(/<link rel="icon".*?>/,'').replace('<!--css-->',()=>head).replace('<body>','<body>\n<div id="boot"><img alt="Squeeze Club — Yuzu Pop!" src="'+root+'previews/hero.png"></div>').replace('<!--app-->',()=>start)
 await fs.writeFile('aura.html',html.trim())
 console.log('Built Aura HTML',html.length)
