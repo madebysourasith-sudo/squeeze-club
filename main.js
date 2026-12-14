@@ -1,0 +1,133 @@
+import {chapters} from './scroll.js'
+import { title } from './lettering.js'
+import { createScene } from './journey.js'
+const $=s=>document.querySelector(s)
+const flavors=[
+ {name:'Yuzu',sun:'#ffdf36',ink:'#00380a',color:'#e9fc05',copy:'A little tart, a little floral. Yuzu brings a bright citrus bite that lingers after the bubbles fade.'},
+ {name:'Peach',sun:'#ffacc8',ink:'#57142c',color:'#ffafc9',copy:'Soft peach sweetness meets a sharp burst of fizz. Best enjoyed ice cold, preferably in the sun.'},
+ {name:'Lime',sun:'#b5fbc7',ink:'#003c32',color:'#aafbad',copy:'Fresh lime up front, a hint of peel at the finish. Pour it over a mountain of crushed ice.'}
+]
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+const portrait=matchMedia('(max-aspect-ratio:1/1)')
+const dialog=$('dialog')
+const plates=[...document.querySelectorAll('.plate')]
+const labels=new Image()
+labels.crossOrigin='anonymous'
+labels.src=media.labels
+plates.forEach((el,i)=>el.style.backgroundImage='url('+media[flavors[i].name.toLowerCase()]+')')
+let current=0, scene, page
+function select(i,direction=1){
+  current=(i+3)%3
+  const flavor=flavors[current], name=flavor.name
+  document.body.style.setProperty('--sun',flavor.sun)
+  document.body.style.setProperty('--ink',flavor.ink)
+  $('meta[name=theme-color]').content=flavor.sun
+  plates.forEach((el,k)=>el.classList.toggle('on',k===current))
+  title(name.toUpperCase(),portrait.matches)
+  $('h1 span').textContent=name+' Pop!'
+  $('#summary').textContent=current===1?'Sparkling soda with real peach.':'Sparkling '+name.toLowerCase()+' soda with real fruit.'
+  $('#counter').textContent='0'+(current+1)+' / 03'
+  $('#live').textContent=name+' Pop! Flavor '+(current+1)+' of 3.'
+  page?.syncFlavor(current)
+  if(scene){
+    scene.spin(current,direction)
+    if(!reduce.matches)$('#type').animate([{transform:'translateY(10px) scale(.94)',opacity:.45},{transform:'translateY(-3px) scale(1.02)',opacity:1,offset:.6},{transform:'none'}],{duration:440,easing:'ease-out'})
+  }
+}
+select(0)
+portrait.onchange=()=>title(flavors[current].name.toUpperCase(),portrait.matches)
+Promise.all([labels.decode(),document.fonts.load("64px Bangers")]).then(()=>{
+  scene=createScene($('#scene'),labels,reduce,current)
+  page.ready(scene)
+})
+$('#prev').onclick=()=>select(current-1,-1)
+$('#next').onclick=()=>select(current+1)
+$('#home').onclick=()=>select(0)
+document.addEventListener('keydown',e=>{
+ if(scrollY<innerHeight*.6&&!dialog.open&&!(e.ctrlKey||e.metaKey||e.altKey)){
+  if(e.key==='ArrowRight')select(current+1)
+  if(e.key==='ArrowLeft')select(current-1,-1)
+ }
+})
+
+const PRICE=18
+let cart=[],quantity=1,product=0
+const single=i=>flavors.map((_,j)=>i===j?6:0)
+const valid=x=>x&&Number.isInteger(x.n)&&x.n>0&&x.n<=999&&Array.isArray(x.mix)&&x.mix.length===3&&x.mix.every(v=>Number.isInteger(v)&&v>=0)&&x.mix.reduce((a,b)=>a+b,0)===6
+try{
+ const saved=JSON.parse(localStorage.getItem('squeeze-cart-v1'))
+ if(Array.isArray(saved)){
+   if(saved.length===3&&saved.every(Number.isInteger))cart=saved.map((n,i)=>({n,mix:single(i)})).filter(valid)
+   else cart=saved.filter(valid)
+ }
+}catch{}
+const total=()=>cart.reduce((a,b)=>a+b.n,0)
+function sync(){
+ $('#count').textContent=$('#dock-count').textContent=total()
+ try{localStorage.setItem('squeeze-cart-v1',JSON.stringify(cart))}catch{}
+}
+function add(mix,n=1){
+ const item=cart.find(x=>x.mix.join()===mix.join())
+ if(item)item.n=Math.min(999,item.n+n)
+ else cart.push({mix,n})
+ sync()
+}
+function shop(i){product=i;quantity=1;openPanel('shop')}
+page=chapters({select,flavors,labels,reduce,buy:shop,add,openCart:()=>openPanel('cart')})
+sync()
+const arrow='<svg viewBox="0 0 40 40" aria-hidden="true"><use href="#arrow"/></svg>'
+function mascot(i){
+ return '<span class="mascot" style="background-image:url('+labels.src+');--pos:'+i*50+'%"></span>'
+}
+const pill=(text,action)=>'<button class="pill" data-action="'+action+'">'+text+arrow+'</button>'
+const stepper=(n,i='')=>{
+ const label=i===''?flavors[product].name:'pack '+(+i+1)
+ return '<div class="stepper"><button class="round" aria-label="Decrease '+label+' quantity" data-step="-1" data-i="'+i+'" '+(n<=1?'disabled':'')+'>−</button><span aria-live="polite">'+n+'</span><button class="round" aria-label="Increase '+label+' quantity" data-step="1" data-i="'+i+'" '+(n>=999?'disabled':'')+'>+</button></div>'
+}
+let panel
+function openPanel(key,refresh=false){
+ panel=key
+ const f=flavors[product]
+ const headings={shop:f.name+' Pop!',cart:'Your cart ('+total()+')',checkout:'Demo checkout'}
+ $('#panel-title').textContent=headings[key]
+ let html=''
+ if(key==='shop'){
+  html='<div class="product" style="background:'+f.color+'">'+mascot(product)+'</div><p>'+f.copy+'</p><div class="row"><div>6-pack · $'+PRICE+'<small>6 × 355 mL cans</small></div>'+stepper(quantity)+'</div>'+pill('Add to cart · $'+PRICE*quantity,'add')
+ }else if(!total()){
+  html='<p>Your cart is empty. Pick a flavor to get started.</p>'+pill('Explore flavors','flavors')
+ }else{
+  const review=key==='checkout'
+  html=cart.map(({mix,n},i)=>{
+    const plain=mix.indexOf(6)
+    const name=plain<0?'Custom box':flavors[plain].name+' Pop!'
+    const details=plain>=0?'6-pack':mix.map((k,j)=>k?k+' '+flavors[j].name:'').filter(Boolean).join(' · ')
+    return '<div class="line"><div class="item">'+mascot(plain<0?mix.indexOf(Math.max(...mix)):plain)+'<span>'+name+'<small>'+n+' × '+details+'</small></span><span style="margin-left:auto">$'+PRICE*n+'</span></div>'+(review?'':'<div class="row">'+stepper(n,i)+'<button class="link" data-remove="'+i+'">Remove</button></div>')+'</div>'
+  }).join('')
+  html+='<div class="row"><strong>Subtotal</strong><strong>$'+(PRICE*total())+'</strong></div>'
+  html+=review?'<p>This is a concept store. No payment will be collected and no order will be placed.</p>'+pill('Back to cart','cart'): '<button class="link" data-action="flavors">Keep shopping</button>'+pill('Demo checkout','checkout')
+ }
+ $('#content').innerHTML=html
+ if(!dialog.open)dialog.showModal()
+ if(!refresh){dialog.scrollTop=0;$('#close').focus({preventScroll:true})}
+}
+document.querySelectorAll('[data-panel]').forEach(el=>el.onclick=()=>openPanel(el.dataset.panel))
+$('#shop').onclick=()=>shop(current)
+$('#close').onclick=()=>dialog.close()
+dialog.onclick=e=>{
+ if(e.clientX<dialog.getBoundingClientRect().left&&e.target===dialog)return dialog.close()
+ const b=e.target.closest('button')
+ if(!b)return
+ const {action,step,i,remove}=b.dataset
+ if(action==='flavors'){dialog.close();page.go('flavors');return}
+ if(step){
+   if(i==='')quantity+=Number(step)
+   else{cart[i].n+=Number(step);sync()}
+   openPanel(panel,true)
+   const next=dialog.querySelector('[data-i="'+i+'"][data-step="'+step+'"]')
+   if(next&&!next.disabled)next.focus({preventScroll:true})
+   else dialog.querySelector('[data-i="'+i+'"]:enabled')?.focus({preventScroll:true})
+ }
+ if(remove!=null){cart.splice(+remove,1);sync();openPanel('cart',true);$('#close').focus()}
+ if(action==='add'){add(single(product),quantity);openPanel('cart')}
+ else if(action)openPanel(action)
+}

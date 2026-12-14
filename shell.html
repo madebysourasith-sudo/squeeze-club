@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffdf32">
+<title>Squeeze Club — Sparkling Fruit Soda</title>
+<meta name="description" content="Meet the Squeeze Club lineup. Pick your favorite sparkling fruit soda from Yuzu Pop, Peach Pop, and Lime Pop.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='54' font-size='55'%3E🍋%3C/text%3E%3C/svg%3E">
+<meta property="og:title" content="Squeeze Club — Yuzu Pop!">
+<meta property="og:description" content="Discover three sparkling fruit sodas through a scroll-driven 3D experience.">
+<meta property="og:image" content="https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/main/previews/hero.png">
+<meta name="twitter:card" content="summary_large_image">
+<!--css-->
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<path id="arrow" d="M5 20H35M22 7L35 20L22 33" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path id="rays" d="M1 37Q22 -2 26 1L34 7Q36 10 5 40ZM10 47Q56 14 59 19L64 30Q64 32 12 51ZM10 60Q58 60 58 65L55 76Q53 78 9 64Z"/>
+</defs>
+</svg>
+<canvas id="scene" aria-hidden="true"></canvas>
+<button id="sfx" aria-label="Sound effects" aria-pressed="false" title="Enable sound effects">
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l6-5v16l-6-5H2Z"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="mute" d="m16 9 6 6m0-6-6 6"/><path class="hear" d="M16 8q4 4 0 8m3-11q6 7 0 14"/></g></svg><span>FX off</span>
+</button>
+<main>
+<section id="top" class="hero" aria-label="Squeeze Club">
+  <div class="art" aria-hidden="true">
+    <div class="plate"></div><div class="plate"></div><div class="plate"></div>
+
+    <svg class="burst" viewBox="0 0 66 80"><use href="#rays"/></svg>
+    <svg class="swoop" viewBox="0 0 88 100"><path d="M5 63Q47 45 61 4Q66 0 66 7Q53 54 8 68Q0 69 5 63M4 91Q43 80 62 51Q67 47 66 54Q50 87 8 97Q-1 97 4 91"/></svg>
+  </div>
+  <header>
+    <button id="home" aria-label="Squeeze Club home">
+      <svg viewBox="0 0 105 105" aria-hidden="true">
+        <g stroke="currentColor" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 68C22 42 62 14 89 39C92 43 103 42 98 55C96 59 94 59 94 64C87 94 48 111 29 91C26 88 18 92 16 82Q14 74 20 68ZM61 29L53 15M19 38L10 30M14 51L4 52M28 30L24 21"/>
+        <path d="M56 21Q64 -5 95 6Q82 31 56 21" stroke-width="3" fill="currentColor"/>
+        <path d="M49 56Q51 50 57 54M69 49L73 45M52 64Q66 64 76 56M58 64Q72 83 74 59" stroke-width="4"/>
+        </g>
+      </svg>
+      <span>Squeeze<br>Club</span>
+    </button>
+    <nav aria-label="Main">
+      <button data-go="flavors">Flavors</button>
+      <button data-go="story">Our story</button>
+      <button class="cart" data-panel="cart">Cart (<span id="count">0</span>)</button>
+    </nav>
+  </header>
+  <div class="intro">
+    <h1><span class="sr">Yuzu Pop!</span><svg id="type" viewBox="0 0 575 540" aria-hidden="true"></svg></h1>
+    <p id="summary">Sparkling yuzu soda with real fruit.</p>
+    <button class="pill" id="shop">Shop the 6-pack<svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+  </div>
+  <div class="controls">
+    <button class="round" id="prev" aria-label="Previous flavor"><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+    <span id="counter">01 / 03</span>
+    <button class="round" id="next" aria-label="Next flavor"><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+  </div>
+  <div class="sr" aria-live="polite" id="live"></div>
+  <button class="down" data-go="flavors" aria-label="Scroll to flavors"><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+</section>
+<section id="flavors" aria-labelledby="pick">
+ <div class="showcase">
+  <h2 id="pick" class="display">Pick your pop!</h2>
+  <div class="lineup"></div>
+
+  <button class="mix-link" data-go="mix">Want all three? <u>Build a box</u> ↘</button>
+ </div>
+</section>
+<section id="story" aria-labelledby="splash">
+ <div class="story-art">
+  <img alt="Yuzu, Peach and Lime making a splash in the Squeeze Club kitchen">
+  <div class="sparkles" aria-hidden="true"></div>
+ </div>
+ <div class="tale">
+  <span class="chapter">Our story</span>
+  <h2 class="display" id="splash">It started <br>with a <em>splash!</em></h2>
+  <p>We started Squeeze Club with a bowl of yuzu and a very noisy soda maker. The first batch fizzed all over the kitchen.</p>
+  <p>The next one made it to the table. Soon our friends were showing up with peaches and limes to see what else we could squeeze into a glass.</p>
+  <button class="pill" data-go="mix">Try your own mix <svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+ </div>
+</section>
+<div class="bridge" id="big-fizz" aria-hidden="true">
+ <div class="freeze">
+  <div class="impact"></div>
+  <div class="shout"><div>Big</div><div>Fizz!</div></div>
+  <div class="flashers"></div>
+ </div>
+ <div class="speed-lines"><div>✷ SQUEEZE ✷ SQUEEZE ✷ SQUEEZE ✷ SQUEEZE</div><div>CLUB ✷ CLUB ✷ CLUB ✷ CLUB ✷ CLUB ✷</div></div>
+</div>
+<section class="feature" id="radio" aria-labelledby="fm-title">
+ <div class="stage" aria-hidden="true">
+  <div class="record">
+   <div class="vinyl"><span class="mascot"></span></div>
+   <svg viewBox="0 0 100 100" class="needle"><path d="M92 2L93 30 79 57 72 62" stroke="#141124" stroke-width="4" fill="none"/><path d="M92 2L93 30 79 57 72 62" stroke="#fcf4df" stroke-width="2" fill="none"/><circle cx="92" cy="5" r="5" fill="#171321"/><circle cx="92" cy="5" r="2.5" fill="#ff5738"/><path d="M78 54L82 60 70 68 66 62Z" fill="#ff5738" stroke="#171321"/></svg>
+  </div>
+  <span class="mark"></span>
+  <svg class="notes" viewBox="0 0 100 100"><path d="M20 62V18L70 5V53A12 9 -20 1 1 64 46V21L26 31V65A13 10 -20 1 1 20 56Z"/></svg>
+ </div>
+ <div class="feature-copy">
+  <h2 id="fm-title" class="display">Pop Radio!</h2>
+  <div class="air"><span id="tune" aria-live="polite"></span><span id="tempo"></span></div>
+  <div class="levels" aria-hidden="true"></div>
+  <div class="transport">
+   <button id="backtrack" class="round" aria-label="Previous track"><svg viewBox="0 0 40 40"><path d="M5 6h5v28H5zM34 5L11 20l23 15z"/></svg></button>
+   <button id="listen" class="round" aria-label="Play"><svg viewBox="0 0 40 40"><path d="M10 4L36 20 10 36Z"/><path d="M8 5h9v30H8zM23 5h9v30h-9z"/></svg></button>
+   <button id="skip" class="round" aria-label="Next track"><svg viewBox="0 0 40 40"><path d="M35 6h-5v28h5zM6 5L29 20 6 35z"/></svg></button>
+  </div>
+  <p class="sr" id="sound-status" role="status"></p>
+ </div>
+</section>
+<section class="feature" id="bar" aria-label="Soda Bar">
+ <div class="stage" aria-hidden="true">
+  <div class="snap"><div></div><div></div><div></div></div>
+  <svg class="glint" viewBox="0 0 90 120"><path d="M44 0Q47 54 88 58Q47 61 44 120Q40 62 0 58Q40 54 44 0"/></svg>
+  <span class="mark"></span>
+ </div>
+ <div class="feature-copy">
+  <span class="chapter">Soda Bar · Serves one</span>
+  <div aria-live="polite" aria-atomic="true">
+   <h2 class="display" id="drink-title"></h2>
+   <p id="pour"></p>
+  </div>
+  <div class="transport">
+   <button class="round" id="previous-drink" aria-label="Previous recipe"><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+   <span id="drink-number"></span>
+   <button class="round" id="next-drink" aria-label="Next recipe"><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+  </div>
+ </div>
+</section>
+<section class="feature" id="faq" aria-labelledby="faq-title">
+ <div class="stage" aria-hidden="true">
+  <div class="faq-halo"></div><div class="questions"><span>?</span><span>?</span><span>?</span></div>
+  <span class="mark"></span>
+ </div>
+ <div class="feature-copy">
+  <h2 class="display" id="faq-title">Quick Qs!</h2>
+  <div class="questions-list">
+   <h3><button aria-expanded="true" aria-controls="size-answer">What’s in a box?</button></h3>
+   <div id="size-answer"><p>Six 355 mL cans for $18. Go all in on one flavor or put together your own lineup.</p></div>
+   <h3><button aria-expanded="false" aria-controls="mix-answer">Can I mix flavors?</button></h3>
+   <div id="mix-answer" inert><p>Yes! Start with two of each. Take one out with the minus button, then add another flavor. Or try “Surprise me” for a random mix.</p></div>
+   <h3><button aria-expanded="false" aria-controls="fruit-answer">What does yuzu taste like?</button></h3>
+   <div id="fruit-answer" inert><p>Think lemon tartness, a little grapefruit peel and the floral scent of a mandarin. Try it with a sprig of rosemary.</p></div>
+   <h3><button aria-expanded="false" aria-controls="serve-answer">How do you serve it?</button></h3>
+   <div id="serve-answer" inert><p>Chill the can, fill a tall glass with ice and pour slowly down the side. Add fresh mint for Lime Pop or frozen peaches for Peach Pop.</p></div>
+  </div>
+ </div>
+</section>
+<div class="ribbon" aria-hidden="true"><div></div></div>
+<section id="mix" aria-labelledby="mix-title">
+ <div class="pack-art">
+  <div class="pack-print" aria-hidden="true"><div></div><div></div><div></div></div>
+  <div class="pack-shadow"></div>
+
+  <div class="price"><span>6 for</span>$18</div>
+ </div>
+ <div class="builder">
+  <h2 id="mix-title" class="display">Mix it up!</h2>
+  <p>Six cans. Any combination. Your call.</p>
+  <div id="recipe"></div>
+  <div class="recipe-tools">
+   <span id="filled" aria-live="polite"></span>
+   <button id="shuffle"><svg viewBox="0 0 32 26" aria-hidden="true"><path d="M2 5H6C15 5 16 21 25 21H30M26 17L30 21L26 25M2 21H6Q9 21 12 17M20 8Q23 5 26 5H30M26 1L30 5L26 9"/></svg>Surprise me</button>
+  </div>
+  <button class="pill" id="add-mix"><span>Add to cart · $18</span><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+ </div>
+</section>
+<div id="encore" aria-hidden="true">
+ <div class="party">
+  <div class="sunset"></div><div class="circles"></div>
+  <div class="cheer-title">Cheers!</div>
+  <div class="comets"></div>
+  <div class="shimmer"></div>
+ </div>
+</div>
+<footer id="end">
+ <div class="toast">
+   <img alt="Three friends toasting with ice-cold Yuzu, Peach and Lime Pop">
+   <div class="toast-flash"></div>
+   <h2 class="display">Stay fizzy!</h2>
+ </div>
+ <div class="footer-nav">
+  <button data-go="top" class="footer-logo">Squeeze Club</button>
+  <button data-go="flavors">Flavors</button><button data-go="story">Our story</button><button data-go="radio">Pop Radio</button><button data-go="bar">Soda Bar</button><button data-go="faq">FAQ</button><button data-go="mix">Mix a box</button>
+  <button class="round" data-go="top" aria-label="Back to top"><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+ </div>
+</footer>
+<div id="dock" hidden>
+ <button data-go="top" aria-label="Back to top"><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+ <button id="explore" aria-expanded="false" aria-controls="jump">Explore +</button>
+ <div id="jump" hidden></div>
+ <button data-panel="cart">Cart (<span id="dock-count">0</span>)</button>
+</div>
+</main>
+<dialog aria-labelledby="panel-title">
+  <div class="panel-head"><h2 id="panel-title"></h2>
+    <button id="close" class="round" aria-label="Close"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M9 9L31 31M9 31L31 9"/></svg></button>
+  </div>
+  <div id="content"></div>
+</dialog>
+<!--app-->
+</body>
+</html>
