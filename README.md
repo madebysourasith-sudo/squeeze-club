@@ -6,6 +6,8 @@ Follow a chilled soda can from the kitchen to the dance floor in a scroll-driven
 
 [Download the standalone HTML](https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/main/index.html) · [Watch the scroll demo](previews/scroll.mp4) · [View the hero artwork](previews/hero.png)
 
+[Watch the liquid buttons and cart on mobile](previews/liquid-buttons.mp4)
+
 ## Run it
 
 Download or clone the repository and open `index.html` in a modern browser. The standalone file includes the scripts, fonts, artwork and animation data. The page supports reduced motion and a static fallback when WebGL 2 is unavailable. Sound starts with user interaction.
@@ -37,6 +39,7 @@ node water/flip/check.mjs
 
 - `shell.html` and `style.css` define the page and responsive layout.
 - `journey.js`, `cut.js` and `encore.js` choreograph the can, camera and finale.
+- `liquid-buttons.js` handles press ripples and release bubbles. The cart offers one-step undo for adding or removing packs.
 - `lid.js` builds the hinged lid and drives the pressure release, reflections and shadows.
 - `crest.js`, `optics.js` and `splash.js` handle the liquid geometry and lighting.
 - `water/flip/` and `water/cycles/` contain the Blender tooling. The large simulation cache stays outside the repository.

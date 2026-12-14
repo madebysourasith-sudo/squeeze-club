@@ -1,3 +1,4 @@
+import {liquidButtons} from './liquid-buttons.js'
 import {effect,soundSwitch} from './sounds.js'
 const palette=['#ff5c31','#ffdb1c','#fa87ba','#55eaa4','#85d9ff']
 const $=s=>document.querySelector(s)
@@ -5,40 +6,31 @@ const $=s=>document.querySelector(s)
 export function accents(reduce){
  const sound=soundSwitch()
  const tapSurface=$('.art')
- const magnetic='.round,.pill,.cart,#shuffle,.mix-link'
+ liquidButtons(reduce)
+ const tactile='.round,.pill,.cart,#shuffle,.mix-link,#dock button'
  const hover=matchMedia('(hover:hover) and (pointer:fine)')
  let lastTick=0
  function spring(b){
    if(reduce.matches)return
    b.animate([{scale:'.87'},{scale:'1.09',offset:.52},{scale:'1'}],{duration:330,easing:'ease-out'})
  }
- document.addEventListener('pointermove',e=>{
-   const b=e.target.closest(magnetic)
-   if(!b||!hover.matches||reduce.matches)return
-   const box=b.getBoundingClientRect()
-   b.style.translate=((e.clientX-box.left)/box.width-.5)*10+'px '+((e.clientY-box.top)/box.height-.5)*9+'px'
- })
  document.addEventListener('pointerover',e=>{
    const b=e.target.closest('button')
    if(!b||b.contains(e.relatedTarget)||b.disabled||!hover.matches)return
-   if(performance.now()-lastTick>130&&b.matches(magnetic+',.pop,.ingredient button')){
+   if(performance.now()-lastTick>130&&b.matches(tactile+',.pop,.ingredient button')){
      effect('tick')
      lastTick=performance.now()
    }
  })
- document.addEventListener('pointerout',e=>{
-   const b=e.target.closest(magnetic)
-   if(b&&!b.contains(e.relatedTarget))b.style.translate=''
- })
- function sprinkle(x,y,large=false){
+ function sprinkle(x,y){
    if(reduce.matches)return
    const layer=document.createElement('div')
    layer.className='pop-dust'
    layer.style.cssText='left:'+x+'px;top:'+y+'px'
    document.body.append(layer)
-   const count=large?21:9
+   const count=9
    for(let j=0;j<count;j++){
-     const a=j*6.283/count,d=(large?52:24)+(j*17)%31
+     const a=j*6.283/count,d=24+(j*17)%31
      const fleck=document.createElement('i')
      fleck.style.color=palette[j%palette.length]
      layer.append(fleck)
@@ -55,16 +47,12 @@ export function accents(reduce){
  })
  document.addEventListener('click',e=>{
    const b=e.target.closest('button')
-   if(!b||b===sound||b.id==='listen')return
-   const box=b.getBoundingClientRect()
+   if(!b||b.disabled||b===sound||b.id==='listen')return
+
    const plus=b.textContent.trim()==='+'
    const add=b.matches('#add-mix,[data-action="add"]')
    effect(add?'add':b.id==='shuffle'?'box':b.closest('.ingredient')&&!plus?'down':'bubble')
    if(reduce.matches)return
-   if(b.matches(magnetic+',.ingredient button')){
-     spring(b)
-     if(!b.closest('dialog'))sprinkle(e.detail?e.clientX:box.x+box.width/2,e.detail?e.clientY:box.y+box.height/2,b.id==='shuffle')
-   }
    if(b.closest('.ingredient'))spring(b.parentElement.querySelector('output'))
    if(b.matches('#shuffle,.ingredient button')){
      $('.pack-print').animate([{scale:.86,rotate:'-12deg'},{scale:1.06,rotate:'5deg'},{scale:1,rotate:'0deg'}],{duration:480,easing:'ease-out'})

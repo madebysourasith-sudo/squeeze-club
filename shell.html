@@ -46,13 +46,13 @@
     <nav aria-label="Main">
       <button data-go="flavors">Flavors</button>
       <button data-go="story">Our story</button>
-      <button class="cart" data-panel="cart">Cart (<span id="count">0</span>)</button>
+      <button class="cart" data-panel="cart" aria-haspopup="dialog">Cart <span id="count">0</span></button>
     </nav>
   </header>
   <div class="intro">
     <h1><span class="sr">Yuzu Pop!</span><svg id="type" viewBox="0 0 575 540" aria-hidden="true"></svg></h1>
     <p id="summary">Sparkling yuzu soda with real fruit.</p>
-    <button class="pill" id="shop">Shop the 6-pack<svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+    <button class="pill" id="shop" aria-haspopup="dialog">Shop the 6-pack<svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
   </div>
   <div class="controls">
     <button class="round" id="prev" aria-label="Previous flavor"><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
@@ -166,7 +166,7 @@
    <span id="filled" aria-live="polite"></span>
    <button id="shuffle"><svg viewBox="0 0 32 26" aria-hidden="true"><path d="M2 5H6C15 5 16 21 25 21H30M26 17L30 21L26 25M2 21H6Q9 21 12 17M20 8Q23 5 26 5H30M26 1L30 5L26 9"/></svg>Surprise me</button>
   </div>
-  <button class="pill" id="add-mix"><span>Add to cart · $18</span><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+  <button class="pill" id="add-mix" aria-haspopup="dialog"><span>Add to cart · $18</span><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
  </div>
 </section>
 <div id="encore" aria-hidden="true">
@@ -193,13 +193,14 @@
  <button data-go="top" aria-label="Back to top"><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
  <button id="explore" aria-expanded="false" aria-controls="jump">Explore +</button>
  <div id="jump" hidden></div>
- <button data-panel="cart">Cart (<span id="dock-count">0</span>)</button>
+ <button data-panel="cart" aria-haspopup="dialog">Cart <span id="dock-count">0</span></button>
 </div>
 </main>
 <dialog aria-labelledby="panel-title">
   <div class="panel-head"><h2 id="panel-title"></h2>
     <button id="close" class="round" aria-label="Close"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M9 9L31 31M9 31L31 9"/></svg></button>
   </div>
+  <div id="receipt" role="status"></div>
   <div id="content"></div>
 </dialog>
 <!--app-->

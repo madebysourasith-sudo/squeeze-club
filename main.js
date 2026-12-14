@@ -66,9 +66,41 @@ function sync(){
  $('#count').textContent=$('#dock-count').textContent=total()
  try{localStorage.setItem('squeeze-cart-v1',JSON.stringify(cart))}catch{}
 }
+// Retain a single undo point while the cart stays open.
+let previous,notice=''
+function remember(message){
+ previous=cart.map(({mix,n})=>({mix,n}))
+ notice=message
+}
+function clearNotice(){
+ previous=null
+ notice=''
+ $('#receipt').replaceChildren()
+}
+function receipt(){
+ const status=$('#receipt')
+ status.replaceChildren()
+ if(!notice)return
+ const text=document.createElement('span')
+ text.textContent=notice
+ const undo=document.createElement('button')
+ undo.className='link'
+ undo.textContent='Undo'
+ undo.onclick=()=>{
+   cart=previous
+   sync()
+   clearNotice()
+   openPanel('cart')
+   status.textContent='Change undone'
+ }
+ status.append(text,undo)
+}
+dialog.addEventListener('close',clearNotice)
 function add(mix,n=1){
  const item=cart.find(x=>x.mix.join()===mix.join())
- if(item)item.n=Math.min(999,item.n+n)
+ const amount=Math.min(n,999-(item?.n||0))
+ remember(!amount?'Limit of 999 packs reached':amount+(amount===1?' pack':' packs')+' added to cart')
+ if(item)item.n+=amount
  else cart.push({mix,n})
  sync()
 }
@@ -79,14 +111,14 @@ const arrow='<svg viewBox="0 0 40 40" aria-hidden="true"><use href="#arrow"/></s
 function mascot(i){
  return '<span class="mascot" style="background-image:url('+labels.src+');--pos:'+i*50+'%"></span>'
 }
-const pill=(text,action)=>'<button class="pill" data-action="'+action+'">'+text+arrow+'</button>'
+const pill=(text,action)=>'<button class="pill" data-action="'+action+'"><span>'+text+'</span>'+arrow+'</button>'
 const stepper=(n,i='')=>{
  const label=i===''?flavors[product].name:'pack '+(+i+1)
  return '<div class="stepper"><button class="round" aria-label="Decrease '+label+' quantity" data-step="-1" data-i="'+i+'" '+(n<=1?'disabled':'')+'>−</button><span aria-live="polite">'+n+'</span><button class="round" aria-label="Increase '+label+' quantity" data-step="1" data-i="'+i+'" '+(n>=999?'disabled':'')+'>+</button></div>'
 }
-let panel
-function openPanel(key,refresh=false){
- panel=key
+function openPanel(key){
+ if(key!=='cart')clearNotice()
+ const swapping=dialog.open
  const f=flavors[product]
  const headings={shop:f.name+' Pop!',cart:'Your cart ('+total()+')',checkout:'Demo checkout'}
  $('#panel-title').textContent=headings[key]
@@ -101,33 +133,60 @@ function openPanel(key,refresh=false){
     const plain=mix.indexOf(6)
     const name=plain<0?'Custom box':flavors[plain].name+' Pop!'
     const details=plain>=0?'6-pack':mix.map((k,j)=>k?k+' '+flavors[j].name:'').filter(Boolean).join(' · ')
-    return '<div class="line"><div class="item">'+mascot(plain<0?mix.indexOf(Math.max(...mix)):plain)+'<span>'+name+'<small>'+n+' × '+details+'</small></span><span style="margin-left:auto">$'+PRICE*n+'</span></div>'+(review?'':'<div class="row">'+stepper(n,i)+'<button class="link" data-remove="'+i+'">Remove</button></div>')+'</div>'
+    return '<div class="line"><div class="item">'+mascot(plain<0?mix.indexOf(Math.max(...mix)):plain)+'<span>'+name+'<small><span class="units">'+n+'</span> × '+details+'</small></span><span class="line-total" style="margin-left:auto">$'+PRICE*n+'</span></div>'+(review?'':'<div class="row">'+stepper(n,i)+'<button class="link" data-remove="'+i+'">Remove</button></div>')+'</div>'
   }).join('')
   html+='<div class="row"><strong>Subtotal</strong><strong>$'+(PRICE*total())+'</strong></div>'
   html+=review?'<p>This is a concept store. No payment will be collected and no order will be placed.</p>'+pill('Back to cart','cart'): '<button class="link" data-action="flavors">Keep shopping</button>'+pill('Demo checkout','checkout')
  }
  $('#content').innerHTML=html
- if(!dialog.open)dialog.showModal()
- if(!refresh){dialog.scrollTop=0;$('#close').focus({preventScroll:true})}
+ if(!swapping)dialog.showModal()
+ receipt()
+ dialog.scrollTop=0
+ $('#close').focus({preventScroll:true})
+ if(swapping&&!reduce.matches)$('#content').animate([{opacity:.3,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:215,easing:'ease-out'})
 }
 document.querySelectorAll('[data-panel]').forEach(el=>el.onclick=()=>openPanel(el.dataset.panel))
 $('#shop').onclick=()=>shop(current)
 $('#close').onclick=()=>dialog.close()
 dialog.onclick=e=>{
- if(e.clientX<dialog.getBoundingClientRect().left&&e.target===dialog)return dialog.close()
+ if(e.target===dialog){
+   const r=dialog.getBoundingClientRect()
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()
+   return
+ }
  const b=e.target.closest('button')
- if(!b)return
+ if(!b||b.disabled)return
  const {action,step,i,remove}=b.dataset
  if(action==='flavors'){dialog.close();page.go('flavors');return}
  if(step){
+   clearNotice()
    if(i==='')quantity+=Number(step)
    else{cart[i].n+=Number(step);sync()}
-   openPanel(panel,true)
-   const next=dialog.querySelector('[data-i="'+i+'"][data-step="'+step+'"]')
-   if(next&&!next.disabled)next.focus({preventScroll:true})
-   else dialog.querySelector('[data-i="'+i+'"]:enabled')?.focus({preventScroll:true})
+   // Keep the pressed control alive to preserve focus and its ripple.
+   const n=i===''?quantity:cart[i].n
+   const controls=b.closest('.stepper')
+   const number=controls.querySelector('span')
+   number.textContent=n
+   controls.querySelector('[data-step="-1"]').disabled=n<=1
+   controls.querySelector('[data-step="1"]').disabled=n>=999
+   if(i==='')dialog.querySelector('[data-action="add"] span').textContent='Add to cart · $'+PRICE*n
+   else{
+     const item=b.closest('.line').querySelector('.item')
+     item.querySelector('.units').textContent=n
+     item.querySelector('.line-total').textContent='$'+PRICE*n
+     $('#panel-title').textContent='Your cart ('+total()+')'
+     $('#content strong:last-child').textContent='$'+PRICE*total()
+   }
+   if(!reduce.matches)number.animate([{scale:.8,opacity:.6},{scale:1.2,offset:.56},{scale:1}],{duration:220})
+   if(b.disabled)controls.querySelector('button:enabled')?.focus({preventScroll:true})
  }
- if(remove!=null){cart.splice(+remove,1);sync();openPanel('cart',true);$('#close').focus()}
+ if(remove!=null){
+   const n=cart[remove].n
+   remember(n+(n===1?' pack':' packs')+' removed')
+   cart.splice(+remove,1)
+   sync()
+   openPanel('cart')
+ }
  if(action==='add'){add(single(product),quantity);openPanel('cart')}
  else if(action)openPanel(action)
 }

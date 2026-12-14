@@ -45,14 +45,10 @@ h1{line-height:1}
 #prev svg{transform:rotate(180deg)}
 #counter{min-width:3.5em;text-align:center;font-variant-numeric:tabular-nums}
 @media(hover:hover){
-  .round:hover{background:var(--ink);border-color:var(--ink);color:var(--sun);transform:rotate(-9deg)}
-  .pill:hover,.cart:hover{transform:translateY(-3px);box-shadow:0 .15em 0 #0002}
   .pill:hover svg{transform:translateX(.13em)}
   .choice:hover{transform:translateX(4px)}
 }
 dialog{background:#fff9e9;color:var(--ink);border:0;margin:0 0 0 auto;width:min(480px,100vw);max-width:100%;height:100%;max-height:100%;padding:clamp(20px,3vw,40px);overflow:auto;overscroll-behavior:contain}
-dialog[open]{animation:enter .32s cubic-bezier(.22,.8,.18,1)}
-@keyframes enter{from{transform:translateX(100%)}}
 dialog::backdrop{background:#15170860;backdrop-filter:blur(4px)}
 .panel-head,.row{justify-content:space-between;gap:10px}
 .panel-head{margin-bottom:32px}
@@ -105,7 +101,7 @@ h2{font:400 clamp(40px,6vw,64px)/1 Bangers;-webkit-text-stroke:.018em}
   .burst{left:78%;width:3.65%;top:10.8%}
   .swoop{top:79%}
 }
-@media(min-aspect-ratio:2/3) and (max-aspect-ratio:1/1){
+@media(min-width:680px) and (min-aspect-ratio:2/3) and (max-aspect-ratio:1/1){
   .intro{top:0}
   .art{bottom:10%}
   #shop{left:12%}
@@ -182,7 +178,6 @@ main{overflow:clip}
 .ingredient:before{content:'';width:.75em;aspect-ratio:1;border-radius:50%;background:var(--chip)}
 .ingredient:last-child{border-bottom:1px solid #ffffff52}
 .ingredient button{display:grid;place-items:center;height:1.58em;width:1.58em;min-width:34px;min-height:34px;border:1.5px solid;border-radius:50%;font-weight:500;line-height:1}
-.ingredient button:enabled:hover{background:var(--cream);color:var(--forest)}
 .ingredient output{min-width:1.3em;text-align:center;font-variant-numeric:tabular-nums}
 .recipe-tools,#shuffle{display:flex;justify-content:space-between;align-items:center;font-size:clamp(15px,min(1.33vw,2.6svh),24px);gap:.55em}
 .recipe-tools{margin-top:.85em}
@@ -319,7 +314,6 @@ main{overflow:clip}
 .feature .display{font-size:calc(var(--v)*10.8);line-height:.87}
 .transport,.air{display:flex;align-items:center;justify-content:center;gap:1.25em;font-size:clamp(18px,1.8vw,36px)}
 .transport .round{font-size:inherit}
-.transport .round:hover{background:var(--paper);color:#17152a;transform:rotate(-8deg)}
 #radio{background:#5dd5ff;color:#171336}
 #radio .feature-copy{text-align:center}
 #radio h2{rotate:-5deg;white-space:nowrap;letter-spacing:-.005em;text-shadow:.035em .045em var(--paper);font-size:calc(10.3*var(--v))}
@@ -344,7 +338,6 @@ main{overflow:clip}
 .on-air .levels i{animation-play-state:running}
 @keyframes groove{to{transform:scaleY(calc(1.05 - var(--level)*.89))}}
 #listen{font-size:1.52em;background:#171336;color:var(--paper);border-color:#171336}
-#listen:hover{color:#171336;background:var(--paper)}
 #listen path:last-child,.on-air #listen path:first-child{display:none}
 .on-air #listen path:last-child{display:block}
 #bar{flex-direction:row-reverse;background:var(--back);color:var(--type);transition:background-color .65s,color .5s}
@@ -433,12 +426,10 @@ main{overflow:clip}
 #sfx svg{width:1.38em}
 #sfx[aria-pressed=true]{color:#102108;background:#d6ff54}
 #sfx[aria-pressed=false] .hear,#sfx[aria-pressed=true] .mute{display:none}
-#sfx:hover{transform:rotate(-5deg)}
 .pop-dust{position:fixed;pointer-events:none;z-index:18}
 .pop-dust i{display:block;position:absolute;width:8px;height:8px;border-radius:50%;background:currentColor}
 .pop-dust i:nth-child(odd){background:none;border:2px solid;width:11px;height:11px}
 .pop-dust i:nth-child(3n){border-radius:4px;height:15px;width:5px;background:currentColor}
-.round,.pill,.cart,#shuffle,.mix-link{transition:translate .19s ease-out,transform .24s,box-shadow .24s,background .2s,color .2s}
 .ingredient strong,.ingredient:before{transition:transform .24s}
 .ingredient:has(button:enabled:hover) strong{transform:translateX(.24em);color:var(--chip)}
 .ingredient:has(button:enabled:hover):before{transform:scale(1.48)}
@@ -501,7 +492,6 @@ main{overflow:clip}
 .fill-marks{display:flex;gap:.24em;align-items:center}
 .fill-marks i{width:.48em;height:1.02em;rotate:10deg;background:var(--chip,transparent);border:1px solid var(--chip,#ffffff90);border-radius:.14em;transition:background .23s,transform .3s}
 .fill-marks i.empty{transform:scaleY(.58)}
-#add-mix:enabled:hover{box-shadow:0 .18em 0 #ff733e}
 #shuffle:hover svg{rotate:12deg}
 @media(max-aspect-ratio:1/1){
  .pack-print div:first-child{max-width:61svh}
@@ -548,4 +538,153 @@ main{overflow:clip}
 @media(max-aspect-ratio:1/1){
  .caustics{bottom:clamp(5%,calc(35.5% - 43vw),27%);height:29%;background-size:130% 100%}
  .freeze:before{height:23%;bottom:calc(39% - 43vw)}
+}
+
+/* Liquid lenses. Keep the sheen and ripples behind the label and above the tint. */
+:where(.pill,.round,.cart,.ingredient button,#dock>button,#shuffle){position:relative}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button>*{pointer-events:none}
+button{user-select:none;-webkit-user-select:none}
+button:is(.pill,.round,.cart,.ingredient button,#sfx,#dock>button,#shuffle){
+ --tint:#fffffa30;--edge:#36260942;--depth:#3d290632;--bounce:#fffc;
+ isolation:isolate;overflow:hidden;border-radius:100vw;
+ border:1px solid var(--edge);background:var(--tint);
+ -webkit-backdrop-filter:blur(9px) saturate(1.46);backdrop-filter:blur(9px) saturate(1.46);
+ box-shadow:0 .18em .32em #25130622,0 .05em .08em #3311022b,
+  inset 0 1.5px 1px #fff,inset 1.5px 0 2px #ffffff9e,inset -1.5px 0 2px #fffa,
+  inset 0 -.13em .22em var(--depth),inset 0 .04em .25em #ffffff75;
+ transition:scale .14s ease-out,translate .22s,background-color .2s,box-shadow .22s;
+}
+button:is(.pill,.round,.cart,.ingredient button,#sfx,#dock>button,#shuffle):before,
+button:is(.pill,.round,.cart,.ingredient button,#sfx,#dock>button,#shuffle):after{
+ content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none
+}
+button:is(.pill,.round,.cart,.ingredient button,#sfx,#dock>button,#shuffle):before{
+ background:radial-gradient(ellipse 21% 11% at var(--glint,27%) 5%,#ffffffeb,transparent 97%),
+ radial-gradient(ellipse 68% 44% at var(--glint,26%) var(--rise,0%),#ffffff47,transparent 90%),
+ radial-gradient(ellipse 49% 26% at 69% 108%,var(--bounce),transparent 100%),
+ linear-gradient(166deg,#fff2 4%,#fff0 38%,#fff1 68%,#fff0 89%);
+}
+button:is(.pill,.round,.cart,.ingredient button,#sfx,#dock>button,#shuffle):after{
+ inset:1px 2px 2px;box-shadow:inset 0 -1px .09em #ffffff73;
+ background:radial-gradient(ellipse 84% 58% at 46% -19%,#ffffff40,transparent 94%);
+}
+button:is(.pill,.cart,#dock>button,#listen),button#sfx.corner,button#shuffle{
+ --tint:var(--ink);
+ --edge:#051d1766;--depth:#001e17aa;--bounce:#acfdd1b0;
+ color:#fffdee;text-shadow:0 1px 2px #0003
+}
+@supports(color:color-mix(in srgb,white,black)){button.pill{--tint:color-mix(in srgb,var(--ink) 92%,transparent)}}
+button:is(.cart,#dock>button,#listen),button#sfx.corner{--tint:#0a1615d9;--bounce:#e2faf995}
+button#sfx[aria-pressed=true],#dock button#explore[aria-expanded=true]{--tint:#c5ff6fd9;color:#092913;text-shadow:none}
+button#sfx{min-height:40px}
+button#sfx:is(.corner,[aria-pressed=true]){background:var(--tint)}
+#mix button#add-mix{--tint:#ffdf33ed;--depth:#c9680090;--bounce:#fffede;--edge:#a9680c80;color:#013c2b;text-shadow:none}
+button#shuffle{--tint:#003624ad;padding:.56em .94em}
+button#shuffle:hover{text-decoration:none}
+/* Move the liquid level independently of the highlight on the lens. */
+button:is(.pill,.cart,#dock>button,#shuffle,#sfx):after{
+ background-image:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 60' preserveAspectRatio='none'%3E%3Cpath fill='%23e7ffff' fill-opacity='.12' d='M0 20Q30 5 60 20T120 20T180 20T240 20V60H0Z'/%3E%3Cpath stroke='%23fff' stroke-opacity='.44' fill='none' d='M0 20Q30 5 60 20T120 20T180 20T240 20'/%3E%3Ccircle cx='24' cy='20' r='3' fill='none' stroke='white' stroke-opacity='.65'/%3E%3Ccircle cx='31' cy='24' r='1.5' fill='white'/%3E%3Ccircle cx='176' cy='35' r='2.4' fill='none' stroke='white' stroke-opacity='.75'/%3E%3C/svg%3E");
+ inset:0;border-radius:0;box-shadow:none;
+ background-size:8em 84%;background-repeat:repeat-x;
+ background-position:0 57%;transform:translateY(47%);opacity:.8;
+ transition:transform .55s cubic-bezier(.22,.7,.18,1),background-position .8s ease-out
+}
+@media(hover:hover) and (pointer:fine){
+ button:is(.pill,.cart,#dock>button,#shuffle,#sfx):enabled:hover:after{transform:translateY(23%);background-position:3.5em 57%,0 0}
+}
+button.pressed:is(.pill,.cart,#dock>button,#shuffle,#sfx):enabled:after{
+ transform:translateY(-8%);background-position:-2em 57%;transition-duration:.24s
+}
+
+button.round,.ingredient button{min-width:44px;min-height:44px;font-weight:680}
+button:is(.round,.ingredient button):before{
+ background:radial-gradient(ellipse 29% 10% at var(--glint,35%) 10%,#ffffffe6,transparent 100%),
+ radial-gradient(ellipse 84% 70% at 26% 0,#ffffff5c,transparent 85%),
+ radial-gradient(ellipse 65% 35% at 62% 108%,var(--bounce),transparent 100%);
+}
+.controls .round{--tint:#fff9d74d}
+button:is(.cart,[data-panel=cart]){display:inline-flex;align-items:center;justify-content:center;gap:.52em;padding:.42em .5em .42em 1em;min-height:44px}
+button[data-panel=cart] span{background:#fffce3;color:#112916;font-size:.84em;line-height:1.62;min-width:1.62em;padding:0 .27em;border-radius:2em;font-variant-numeric:tabular-nums}
+#dock button[data-panel=cart]{padding:0 .62em 0 1.16em}
+#dock button{min-height:44px}
+#dock>button:first-child{min-width:44px}
+.pill,#content .pill,.tale .pill,.builder .pill{padding:.36em .4em .36em 1.18em;gap:1em;min-height:48px}
+.pill>svg{width:1.82em;height:1.82em;padding:.38em;background:#fffeedeb;color:var(--ink);border-radius:50%;box-shadow:inset 0 1px 2px #fff,0 1px 4px #0002}
+#add-mix>svg{background:#003e2be8;color:var(--cream)}
+#add-mix,#content .pill{justify-content:space-between;padding-left:1.32em}
+#content .pill{min-height:58px}
+.wavelet,.microbubble{display:block;position:absolute;pointer-events:none;aspect-ratio:1;border-radius:50%;z-index:-1;translate:-50% -50%}
+.wavelet{border:2px solid #ffffffe3;background:radial-gradient(circle,transparent 39%,#fff5 59%,#fff1 64%,#fff9 69%,transparent 71%);box-shadow:0 0 6px #09382c55,inset 0 0 10px white}
+.microbubble{border:1px solid #fffd;background:radial-gradient(circle at 32% 24%,white 9%,transparent 31%);box-shadow:inset 0 -1.5px 1px #fffd,0 1px 2px #062d2866}
+button.pressed:enabled{scale:.95 .91;transition:scale .07s;filter:brightness(1.1)}
+button:focus-visible{outline:3px solid #111;outline-offset:3px}
+#dock button:focus-visible,.ingredient button:focus-visible,#shuffle:focus-visible{outline-color:#fff}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ button:is(.pill,.cart,.round,#sfx,#dock>button,.ingredient button,#shuffle):hover:enabled{translate:0 -2px}
+ .pill:hover:enabled>svg{transform:rotate(-25deg) scale(1.04)}
+}
+@media(max-aspect-ratio:1/1){
+ #shop{padding:.36em .45em .36em 1em;gap:.62em;font-size:min(4.42vw,24px)}
+ button#sfx:not(.corner){min-width:40px;min-height:40px;left:32.4vw}
+ nav button[data-panel]{padding-left:.74em}
+ button#sfx.corner{width:44px;height:44px}
+ #shop{max-height:70px}
+ .controls{max-height:70px}
+ nav button{min-height:44px}
+ .cart{font-size:.93em}
+ .controls{gap:1.25vw}
+ .ingredient{padding:.25em 0}
+}
+@media(max-width:370px){
+ .controls{gap:1vw;font-size:13px}
+ #shop{gap:.42em;font-size:4.12vw}
+ nav{font-size:3.4vw;gap:1.9vw}
+ .controls .round{min-width:42px;min-height:42px}
+}
+@media(max-width:350px){
+ .controls{gap:1.7vw}
+ #counter{min-width:auto;font-size:11px;letter-spacing:-.03em}
+ nav button[data-panel]{padding:.4em .6em}
+}
+@media(prefers-reduced-motion:reduce){
+ button:enabled:active,button.pressed:enabled{scale:1;filter:brightness(1.18)}
+}
+
+/* Frosted side panel on desktop, thumb-height sheet on phones. */
+dialog{background:#fff9eaf5;border:1px solid #fff;box-shadow:-12px 0 64px #00150022;
+ padding-bottom:max(26px,env(safe-area-inset-bottom));border-radius:28px 0 0 28px;
+ -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+dialog[open]{animation:slide-in .3s cubic-bezier(.22,.78,.23,1)}
+dialog[open]::backdrop{animation:mist-in .22s ease-out}
+@keyframes slide-in{from{transform:translateX(100%)}}
+@keyframes lift-in{from{transform:translateY(100%)}}
+@keyframes mist-in{from{opacity:0}}
+.panel-head{margin-bottom:22px}
+#receipt:not(:empty){display:flex;align-items:center;gap:.52em;padding:6px 14px;min-height:52px;margin:0 0 24px;
+ background:#d2f67c88;color:#0c3c22;border:1px solid #fff;border-radius:18px;font-size:16px;animation:mist-in .22s}
+#receipt:not(:empty):before{content:'';flex:none;width:1.42em;height:1.42em;background:#0b472b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-9' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat;border-radius:50%;animation:stamp .38s ease-out}
+@keyframes stamp{from{scale:.38;rotate:-20deg}65%{scale:1.14;rotate:5deg}}
+#receipt .link{margin-left:auto}
+dialog .link{min-height:44px;min-width:44px}
+dialog #content button.link:hover{color:#64458c}
+dialog .product{position:relative;isolation:isolate;overflow:hidden}
+.product:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-conic-gradient(from 6deg,#fff2 0 7deg,transparent 8deg 18deg)}
+.product .mascot{animation:stamp .42s ease-out}
+.stepper{font-variant-numeric:tabular-nums;gap:12px}
+.stepper span{min-width:1.2em;text-align:center}
+dialog .stepper button{font-size:21px;width:44px;height:44px}
+dialog .item{color:inherit}
+#jump:not([hidden]){animation:menu-in .22s cubic-bezier(.25,.88,.28,1.15);transform-origin:80% top}
+@keyframes menu-in{from{opacity:0;transform:translateY(-5px) scale(.92)}}
+@media(max-width:600px){
+ dialog{inset:auto 0 0;width:100%;height:fit-content;max-height:92dvh;margin:0;border-radius:30px 30px 0 0;padding-top:24px}
+ dialog[open]{animation-name:lift-in}
+ .product .mascot{width:min(46vw,20svh)}
+ #content{font-size:17px}
+ .panel-head{margin-bottom:18px}
+ #content .pill{font-size:18px;margin-top:16px}
+ #content .row{margin:18px 0}
+ .line .item{font-size:19px;gap:10px}
 }
