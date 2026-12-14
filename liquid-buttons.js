@@ -4,9 +4,29 @@ const surface='.pill,.cart,.round,#sfx,#dock>button,.ingredient button,#shuffle'
 const element=e=>e.target.closest?.(surface)
 const clamp=x=>Math.max(0,Math.min(1,x))
 export function liquidButtons(reduce){
- let held,point,lastX
+ let held,point,lastX,sequence=0
  const fine=matchMedia('(hover:hover) and (pointer:fine)')
  const lenses=new WeakMap()
+ const visible=new Set()
+ const dialog=document.querySelector('dialog')
+ function sync(b){
+   const allowed=!reduce.matches&&!document.hidden&&(!dialog.open||dialog.contains(b))
+   lenses.get(b)?.flow(allowed&&visible.has(b))
+ }
+ function refresh(){visible.forEach(sync)}
+ const visibility=new IntersectionObserver(entries=>{
+   for(const {target:b,isIntersecting} of entries){
+     if(isIntersecting&&b.isConnected)visible.add(b)
+     else visible.delete(b)
+     sync(b)
+   }
+ })
+ new MutationObserver(refresh).observe(dialog,{attributes:true,attributeFilter:['open']})
+ document.addEventListener('visibilitychange',refresh)
+ // Give the change listener its own media query. The scene samples the
+ // shared query on every frame, including before change events dispatch.
+ const motionEvents=matchMedia(reduce.media)
+ motionEvents.addEventListener('change',refresh)
  const sizes=new ResizeObserver(entries=>{
    for(const {target,contentRect:r} of entries)lenses.get(target.parentElement)?.resize(r.width,r.height)
  })
@@ -16,11 +36,12 @@ export function liquidButtons(reduce){
      const canvas=document.createElement('canvas')
      canvas.className='water-lens'
      canvas.setAttribute('aria-hidden','true')
-     const lens=waterLens(canvas)
+     const lens=waterLens(canvas,sequence++*2.4)
      if(!lens)continue
      b.append(canvas)
      lenses.set(b,lens)
      sizes.observe(canvas)
+     visibility.observe(b)
    }
  }
  install(document)
@@ -28,14 +49,18 @@ export function liquidButtons(reduce){
  const content=document.getElementById('content')
  const observe=new MutationObserver(records=>{
    for(const record of records)for(const node of record.removedNodes){
-     if(node.nodeType===1)node.querySelectorAll('.water-lens').forEach(canvas=>sizes.unobserve(canvas))
+     if(node.nodeType!==1)continue
+     for(const canvas of node.querySelectorAll('.water-lens')){
+       const b=canvas.parentElement
+       sizes.unobserve(canvas)
+       visibility.unobserve(b)
+       visible.delete(b)
+       lenses.get(b)?.flow(false)
+     }
    }
    install(content)
  })
  observe.observe(content,{childList:true})
- reduce.addEventListener('change',()=>{
-   for(const b of document.querySelectorAll(surface))lenses.get(b)?.reset()
- })
  function position(b,e){
    const r=b.getBoundingClientRect()
    const x=e?clamp((e.clientX-r.left)/r.width):.5

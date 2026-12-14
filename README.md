@@ -6,7 +6,7 @@ Follow a chilled soda can from the kitchen to the dance floor in a scroll-driven
 
 [Download the standalone HTML](https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/main/index.html) · [Watch the scroll demo](previews/scroll.mp4) · [View the hero artwork](previews/hero.png)
 
-[See the water surface in slow motion](previews/water-buttons.mp4) · [Watch the mobile shopping flow](previews/liquid-buttons.mp4)
+[Watch the rolling waves on desktop and mobile](previews/wave-buttons.mp4) · [Watch the mobile shopping flow](previews/liquid-buttons.mp4)
 
 ## Run it
 
@@ -39,7 +39,7 @@ node water/flip/check.mjs
 
 - `shell.html` and `style.css` define the page and responsive layout.
 - `journey.js`, `cut.js` and `encore.js` choreograph the can, camera and finale.
-- `water-lens.js` models the liquid in each control with damped surface waves. The moving slope steers the highlights and small bubbles rise to the surface. `liquid-buttons.js` maps pointer and keyboard input to the simulation and respects reduced motion. The cart offers one-step undo for adding or removing packs.
+- `water-lens.js` models the liquid in each control with a gentle travelling wave and damped ripples from taps. Hidden controls pause and reduced motion keeps the surface still. The moving slope steers the highlights and small bubbles rise to the surface. `liquid-buttons.js` maps pointer and keyboard input to the simulation and respects reduced motion. The cart offers one-step undo for adding or removing packs.
 - `lid.js` builds the hinged lid and drives the pressure release, reflections and shadows.
 - `crest.js`, `optics.js` and `splash.js` handle the liquid geometry and lighting.
 - `water/flip/` and `water/cycles/` contain the Blender tooling. The large simulation cache stays outside the repository.

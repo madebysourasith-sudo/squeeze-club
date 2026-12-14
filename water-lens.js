@@ -4,10 +4,11 @@ const pi=Math.PI
 const sat=v=>Math.min(1,Math.max(0,v))
 const bell=x=>1/(1+x*x)
 const N=14
-export function waterLens(canvas){
+export function waterLens(canvas,phase){
  const ctx=canvas.getContext('2d')
  if(!ctx)return
  let w,h,scale,buffer,line,field,frame=0,last=0,pressedAt=0,rebound=null
+ let flowing=false,active=false
  const modes=Array.from({length:N},(_,i)=>({k:(i+1)*pi,q:0,v:0}))
  const bubbles=[]
  function resize(width,height){
@@ -34,10 +35,18 @@ export function waterLens(canvas){
    rebound=null
    bubbles.length=0
    for(const m of modes)m.q=m.v=0
-   if(w)paint(0)
+   active=false
+   if(w)paint(0,performance.now())
+   if(flowing&&w)frame=requestAnimationFrame(tick)
+ }
+ function flow(enabled){
+   if(enabled===flowing)return
+   flowing=enabled
+   reset()
  }
  function stir(x,power){
-   if(!w)return
+   if(!w||!flowing)return
+   active=true
    // Project a localized pressure impulse onto the natural modes.
    let sum=0
    const spread=Math.min(.15,.106*h/w)
@@ -57,7 +66,8 @@ export function waterLens(canvas){
    stir(x,.48+.17*y)
  }
  function release(x,commit){
-   if(!commit||!w)return reset()
+   if(!commit||!w||!flowing)return reset()
+   active=true
    // Even a very short tap has time to displace the surface before recoil.
    rebound={x,at:pressedAt+88}
    if(!frame)frame=requestAnimationFrame(tick)
@@ -70,7 +80,12 @@ export function waterLens(canvas){
    if(bubbles.length>28)bubbles.splice(0,bubbles.length-28)
  }
  function tick(now){
-   if(!canvas.isConnected||document.hidden)return reset()
+   if(!canvas.isConnected||document.hidden)return flow(false)
+   // Sample the slow swell at 30 Hz. A touch switches to every display frame.
+   if(!active&&last&&now-last<32){
+     frame=requestAnimationFrame(tick)
+     return
+   }
    const dt=last?Math.min(.06,(now-last)*.001):1/60
    last=now
    if(rebound&&now>=rebound.at){
@@ -78,36 +93,44 @@ export function waterLens(canvas){
      rebound=null
    }
    let moving=false
-   for(const m of modes){
+   if(active)for(const m of modes){
      const c=Math.cos(m.omega*dt),s=Math.sin(m.omega*dt),decay=Math.exp(-m.drag*dt)
      const a=m.q,b=m.v/m.omega
      m.q=(a*c+b*s)*decay
      m.v=(b*c-a*s)*decay*m.omega
      if(Math.abs(a)+Math.abs(b)>.0008)moving=true
    }
-   if(!moving&&!bubbles.length&&!rebound){
-     frame=last=0
+   if(active&&!moving&&!bubbles.length&&!rebound){
+     active=false
      for(const m of modes)m.q=m.v=0
-     paint(0)
-     return
    }
-   paint(dt)
+   paint(dt,now)
    frame=requestAnimationFrame(tick)
  }
- function paint(dt){
+ function paint(dt,now){
    field.fill(0)
    for(const {q,shape} of modes){
      if(Math.abs(q)>.00001)for(let i=0;i<w;i++)field[i]+=q*shape[i]
    }
    const pixels=buffer.data
    pixels.fill(0)
+   // One long travelling wave with a slight crest and a softer return.
+   // Whole cycles keep the mean water level constant as the phase advances.
+   const t=now*.001
+   const travel=phase-t*2.62+.16*Math.sin(t*1.21+phase)
+   const counter=t*1.76+phase*2
+   const cycles=w/h>3?2:1
+   const amplitude=flowing?(.052+.024*sat((w/h-1)/2)):0
    // Capillary rise follows the curved contact line at the ends of the lens.
    for(let i=0;i<w;i++){
      const edge=Math.min(i,w-1-i)/h
      const wall=.184*Math.exp(-edge*7.6)
      const limit=field[i]>0?.164:.36
      const slosh=limit*Math.tanh(field[i]/limit)
-     line[i]=h*(.788-wall+slosh)
+     const angle=2*pi*(i+.5)/w
+     const a=angle*cycles+travel
+     const wave=amplitude*(Math.sin(a)+.16*Math.cos(2*a)+.22*Math.sin(angle+counter))
+     line[i]=h*(.796-wall+slosh+wave)
    }
    for(let i=0;i<w;i++){
      const u=i/w,left=line[Math.max(0,i-1)],right=line[Math.min(w-1,i+1)]
@@ -183,7 +206,7 @@ export function waterLens(canvas){
    ctx.beginPath();ctx.arc(x,y,r*.74,.32,1.67);ctx.stroke()
    ctx.globalAlpha=1
  }
- return {resize,stir,press,release,reset}
+ return {resize,stir,press,release,flow}
 }
 const smallBeads=[[.28,.032,.824],[.36,.016,.879],[.629,.012,.849],[.694,.023,.81]]
 const beads=[[.102,.042,.826],[.119,.014,.876],[.142,.01,.805],[.18,.019,.9],

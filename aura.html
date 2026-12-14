@@ -888,7 +888,7 @@ async function geometryBytes(name){
  window.media[name]=new Uint8Array(await result.arrayBuffer())
 }
 Promise.all(['studio','flight'].map(geometryBytes)).then(()=>{
- const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/gh/madebysourasith-sudo/squeeze-club@647e605457fd9b849da448a3022df7e3b288d32f/squeeze.min.js";script.crossOrigin="anonymous";script.integrity="sha384-VYzO7WA48WrXooW6A1pX8njwREjcimujePHN6kWxrmjY4FERAFCFFUpPkFlRNL+7";script.onerror=failed;document.body.appendChild(script)
+ const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/gh/madebysourasith-sudo/squeeze-club@dec89b5e0fce846edd5783276959cb4afef79288/squeeze.min.js";script.crossOrigin="anonymous";script.integrity="sha384-1Kj8oTiw+6PR8OG6gjPFjJlc2FOgcBQuFe1bCrKCX2bKv4JhEzE8MFFaFwInOx4P";script.onerror=failed;document.body.appendChild(script)
  const cover=document.getElementById('boot')
  function reveal(){
    if(document.documentElement.classList.contains('film')||document.querySelector('.stage-still')||document.documentElement.classList.contains('still'))cover.remove()
