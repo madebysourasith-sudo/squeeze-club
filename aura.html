@@ -11,8 +11,8 @@
 <meta property="og:description" content="Discover three sparkling fruit sodas through a scroll-driven 3D experience.">
 <meta property="og:image" content="https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/main/previews/hero.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://raw.githubusercontent.com"><link rel="preload" as="image" crossorigin href="https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/labels.webp"><style>@font-face{font-family:Outfit;src:url("https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/outfit.woff2");font-weight:100 900;font-display:swap}
-@font-face{font-family:Bangers;src:url("https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/bangers.woff2");font-display:swap}
+<link rel="preconnect" href="https://raw.githubusercontent.com"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preload" as="image" crossorigin href="https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/labels.webp"><style>@font-face{font-family:Outfit;src:url("https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/outfit.woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Bangers;src:url("https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/bangers.woff2");font-display:swap}
 *{box-sizing:border-box}
 :root{--ink:#03380e;--sun:#ffdf36;--u:min(1vw,1.94dvh);font:700 16px Outfit,system-ui,sans-serif;color:var(--ink)}
 body,h1,h2,p{margin:0}
@@ -24,10 +24,9 @@ button:active:not(:disabled){scale:.96}
 button:disabled{opacity:.42;cursor:default}
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 .hero{isolation:isolate;position:relative;overflow:hidden;height:100vh;height:100dvh;min-height:340px}
-.art,.plate,canvas{position:absolute;inset:0;width:100%;height:100%}
+.art,canvas{position:absolute;inset:0;width:100%;height:100%}
 .art{z-index:-1}
-.plate{background-size:100% 100%;opacity:0;transition:opacity .55s ease}
-.plate.on{opacity:1}
+
 canvas{touch-action:pan-y}
 .burst,.swoop{position:absolute;pointer-events:none}
 .burst{width:4.1%;left:79.4%;top:11.8%}
@@ -48,7 +47,13 @@ nav button:hover:after{transform:scaleX(1)}
 .intro button{pointer-events:auto}
 h1{line-height:1}
 #type{width:100%;overflow:visible}
-#summary{font-size:calc(var(--u)*1.78);letter-spacing:-.006em;font-weight:700;white-space:nowrap;margin:.53em 0 1.22em .08em}
+#type,#home svg{shape-rendering:geometricPrecision}
+#type g[stroke] path{transform-box:fill-box;transform-origin:50% 89%}
+#type .type-fizz circle:nth-child(even){stroke:currentColor;stroke-width:3.5;fill:none}
+#type .accent{transform-box:fill-box;transform-origin:0 65%}
+.intro.waiting :is(#type,#summary){visibility:hidden}
+#summary span{display:inline-block}
+#summary{clip-path:inset(-.12em -.25em -.04em);font-size:calc(var(--u)*1.78);letter-spacing:-.006em;font-weight:700;white-space:nowrap;margin:.53em 0 1.22em .08em}
 .pill{background:var(--ink);color:#fff9e7;font-size:calc(var(--u)*2.04);letter-spacing:-.018em;font-weight:700;padding:.58em 1.5em;gap:.54em;justify-content:center}
 .pill svg{width:1.1em;transition:transform .22s}
 .pill:focus-visible,.cart:focus-visible{outline-color:#151515}
@@ -136,7 +141,7 @@ section:focus,footer:focus{outline:none}
 main{overflow:clip}
 .hero{background:var(--sun);transition:background-color .45s}
 .hero .intro h1{translate:calc(-24% * var(--leave)) 0;rotate:calc(-10deg * var(--leave))}
-.hero .plate{transform:scale(calc(1 + .1 * var(--leave)))}
+
 .down{position:absolute;bottom:3%;left:48%;width:4%;min-width:32px;color:var(--ink);animation:bob 2s ease-in-out infinite}
 .down svg{transform:rotate(90deg);width:65%;margin:auto}
 @keyframes bob{50%{translate:0 -7px}}
@@ -439,10 +444,6 @@ main{overflow:clip}
 #sfx svg{width:1.38em}
 #sfx[aria-pressed=true]{color:#102108;background:#d6ff54}
 #sfx[aria-pressed=false] .hear,#sfx[aria-pressed=true] .mute{display:none}
-.pop-dust{position:fixed;pointer-events:none;z-index:18}
-.pop-dust i{display:block;position:absolute;width:8px;height:8px;border-radius:50%;background:currentColor}
-.pop-dust i:nth-child(odd){background:none;border:2px solid;width:11px;height:11px}
-.pop-dust i:nth-child(3n){border-radius:4px;height:15px;width:5px;background:currentColor}
 .ingredient strong,.ingredient:before{transition:transform .24s}
 .ingredient:has(button:enabled:hover) strong{transform:translateX(.24em);color:var(--chip)}
 .ingredient:has(button:enabled:hover):before{transform:scale(1.48)}
@@ -620,6 +621,23 @@ button:focus-visible{outline:3px solid #111;outline-offset:3px}
  button:is(.pill,.cart,.round,#sfx,#dock>button,.ingredient button,#shuffle):hover:enabled{translate:0 -2px}
  .pill:hover:enabled>svg{transform:rotate(-25deg) scale(1.04)}
 }
+@media (min-width:960px) and (aspect-ratio > 1/1) and (hover:hover) and (pointer:fine){
+ #top #shop{
+   --tint:color-mix(in srgb,var(--ink) 83%,transparent);
+   --edge:color-mix(in srgb,var(--ink) 48%,transparent);
+   --rest-wave:.42;
+   min-height:44px;
+   font-size:calc(var(--u)*1.734);
+   padding:.42em .46em .42em 1.18em;
+   gap:1.06em;
+   text-shadow:0 1px 3px #0005;
+ }
+ #shop>svg{
+   width:1.7em;height:1.7em;padding:.39em;
+   background:#fffef0df;
+   box-shadow:inset 0 1px 2px #fff,0 1px 3px #0002;
+ }
+}
 @media(max-aspect-ratio:1/1){
  #shop{padding:.36em .45em .36em 1em;gap:.62em;font-size:min(4.42vw,24px)}
  button#sfx:not(.corner){min-width:40px;min-height:40px;left:32.4vw}
@@ -684,16 +702,130 @@ dialog .item{color:inherit}
  .line .item{font-size:19px;gap:10px}
 }
 
-@media(max-width:639.98px){html.film,html.film body{overflow-x:clip!important;overflow-y:visible!important}}#boot{position:fixed;inset:0;background:#ffdf32;z-index:9999;display:grid;place-items:center}#boot img{width:100%;height:100dvh;object-fit:contain}#boot button{background:#00380a;color:white;padding:16px;border-radius:30px}</style>
+/* The backdrop is light only. Fruit, ice and the tin share the 3D camera. */
+.hero{background-color:var(--sun);background-image:radial-gradient(ellipse 82% 88% at 53% 48%,transparent 56%,#cb6e001f),radial-gradient(ellipse 35% 62% at 58% 40%,#ffffc8bf,transparent 89%),radial-gradient(ellipse 48% 17% at 66% 92%,#ffb50952,transparent),linear-gradient(170deg,#e98c0029,transparent 29%,#ffed911a 72%,#ffa01042)}
+.sunlight{position:absolute;inset:-9%;background:radial-gradient(ellipse 32% 55% at 59% 46%,#fffac686,transparent),radial-gradient(ellipse 38% 7% at 66% 85%,#fff9ba82,transparent);transform:translate(var(--parallax,0px),calc(6% * var(--leave,0)))}
+#shake{display:none}
+.film #shake{display:flex;position:absolute;left:82%;top:48%;flex-direction:column;align-items:center;justify-content:center;min-height:48px;rotate:-10deg;line-height:.98;font:400 clamp(24px,min(3.5vw,5.4svh),80px)/1 Bangers;white-space:nowrap;letter-spacing:.02em;opacity:clamp(0,1 - var(--leave,0)*7,1);transition:opacity .18s}
+#shake span{display:block;transform:scale(calc(1 + .21 * var(--charge,0)));-webkit-text-stroke:.012em}
+#shake svg{fill:none;width:2.33em;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;margin-right:1.65em;transition:translate .26s}
+#shake{pointer-events:none;user-select:none}
+#shake span+span{display:none;font-size:min(.85em,3vw);line-height:.93;text-align:center}
+#shake .window-cue{display:none;stroke-width:3.2;width:2.55em;margin:.19em 0 0}
+@keyframes cue-swing{0%,66%,100%{transform:translateX(0)}12%,40%{transform:translateX(-6px)}26%,53%{transform:translateX(6px)}}
+@keyframes cue-in{0%{opacity:0;translate:0 .28em}100%{opacity:1;translate:0 0}}
+.hero.handling :is(#shake,.burst,.swoop){opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .hero .art:not(.settled) :is(.burst,.swoop),.hero .art:not(.settled)~#shake{opacity:0}
+}
+.hero :is(.burst,.swoop){transition:opacity .18s}
+@media(hover:hover) and (pointer:fine) and (min-aspect-ratio:1/1){
+ .hero.tilted #shake span:first-child{display:none}
+ .hero.tilted #shake{left:81%;top:44%;rotate:-7deg}
+ .hero.tilted #shake span+span,.hero.tilted #shake .window-cue{display:block;animation:cue-in .3s ease-out}
+ .hero.tilted #shake .window-cue g{animation:cue-swing 1.2s .22s 3 ease-in-out}
+ .hero.tilted #shake svg:last-child{display:none}
+}
+.hero.pressurized #shake{opacity:0;pointer-events:none}
+.hero.pressurized .burst,.hero.pressurized .swoop{opacity:0}
+.hero.pressurized .sunlight:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--recoil,0);background:radial-gradient(ellipse 15% 19% at 61% 32%,#fff,transparent),radial-gradient(ellipse 30% 51% at 63% 46%,#fffcdbd9,transparent)}
+@media(max-aspect-ratio:1/1){.hero.pressurized .sunlight:after{background:radial-gradient(ellipse 58% 32% at 52% 50%,#fffde1,transparent)}}
+.hero.pressurized:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 31% 46% at 65% 34%,#fffef5 0%,#fff9e599 27%,transparent 80%);opacity:calc(var(--shock,0)*.85)}
+.hero.pressurized .swoop,.hero.pressurized .burst{visibility:hidden}
+@media(min-aspect-ratio:1/1){
+ .hero.pressurized h1{transform-origin:left center;transform:scale(calc(1 - var(--recoil,0)*.16)) rotate(calc(-4deg * var(--recoil,0)))}
+}
+@media(max-aspect-ratio:1/1){
+ .hero.pressurized:before{background:radial-gradient(ellipse 52% 32% at 50% 48%,#fffcef,transparent)}
+ .film #shake{left:auto;right:3%;top:68%;font-size:min(6.3vw,3.6svh)}
+ #shake svg{margin-right:.3em;scale:1 -1}
+}
+@media(prefers-reduced-motion:reduce){.film #shake{display:none}}
+
+/* The same WebGL canvas sits above the dial and below the skip control. */
+#under-pressure{display:none}
+.charging #under-pressure{display:contents}
+.charging :is(#sfx,.button-drip,#dock){visibility:hidden}
+.up-stage,.up-count,#skip-pressure{position:fixed;color:#00380a}
+.up-stage{z-index:5;inset:0;overflow:hidden;background:radial-gradient(ellipse 48% 65% at 49% 44%,#fff5a1,transparent),linear-gradient(148deg,#ffd916,#ffc307);user-select:none}
+.up-brand{position:absolute;left:3vw;top:3.4svh;display:flex;align-items:center;gap:.4vw;line-height:.82;rotate:-6deg;color:#0c1608;font:400 clamp(24px,3.2vmin,45px)/.84 Bangers;-webkit-text-stroke:.03em}
+.up-brand svg{width:1.84em;rotate:6deg}
+#skip-pressure{right:max(3vw,18px);top:max(3.4svh,env(safe-area-inset-top));z-index:18;border:2px solid currentColor;padding:0 16px;min-height:44px;display:flex;align-items:center;gap:10px;border-radius:50px;font:750 15px Outfit;transition:background .17s,color .17s}
+#skip-pressure:hover,#skip-pressure:focus-visible{color:#ffdc28;background:#00380a;border-color:#00380a}
+#under-pressure{--dial:min(40vw,74svh)}
+.up-dial,.up-count{width:var(--dial);left:50%;top:50%;translate:-50% -50%}
+.up-dial{position:absolute;aspect-ratio:1;filter:drop-shadow(0 1px 0 #fff7b559)}
+.up-dial svg{width:100%;overflow:visible;stroke:currentColor;fill:none}
+.up-count{z-index:7;width:calc(var(--dial)*.7);pointer-events:none;transform-origin:center;will-change:transform}
+.up-count svg{width:100%;overflow:visible;rotate:-6deg}
+.up-count.threaded svg{visibility:hidden}
+.up-count canvas{rotate:-6deg}
+#up-digit{font:400 159px Bangers,Impact,sans-serif;letter-spacing:.013em}
+.up-word{position:absolute;top:50%;font:400 min(10.6vw,18.5svh)/.85 Bangers;letter-spacing:.005em;rotate:-8deg;-webkit-text-stroke:.026em;transform-origin:center;animation:ink-in .48s cubic-bezier(.16,.75,.28,1.14) both}
+.up-left{left:16.6%;translate:-50% -53%}
+.up-right{left:83.3%;translate:-50% -48%;font-size:min(7.25vw,13.5svh);animation-delay:.09s}
+@keyframes ink-in{0%{opacity:0;scale:.83 .25;transform:rotate(7deg)}75%{opacity:1;scale:1.01 1.05}100%{scale:1}}
+.up-gas i{position:absolute;bottom:-8vmin;aspect-ratio:1;border-radius:50%;box-shadow:inset .07em -.12em .14em #b2670069,inset -.11em .13em .14em #ffffeacd;opacity:.72;background:radial-gradient(ellipse at 32% 24%,white 0 5%,transparent 16%),radial-gradient(ellipse at 55% 60%,transparent 34%,#fff7aabb 55%,#d3900088 65%,#fff8ae 70%);animation:rise-up 2s linear infinite}
+@keyframes rise-up{0%{transform:translate(0,0) scale(.44)}50%{transform:translate(2vmin,-57svh) scale(.82)}100%{transform:translate(-1vmin,-115svh) scale(1)}}
+@media(max-aspect-ratio:1/1){
+ #under-pressure{--dial:min(82vw,47svh)}
+ .up-left,.up-right{left:50%;font-size:min(20vw,12svh)}
+ .up-left{top:calc(50% - var(--dial)*.7)}
+ .up-right{top:calc(50% + var(--dial)*.77)}
+ .up-brand{left:5vw}
+ #skip-pressure{font-size:13px;padding:0 12px}
+}
+@media(prefers-reduced-motion:reduce){.up-gas i,.up-word{animation:none}}
+
+@media(max-width:639.98px){html.film,html.film body{overflow-x:clip!important;overflow-y:visible!important}}#boot{position:fixed;inset:0;background:#ffdf32;z-index:9999;display:grid;place-items:center}#boot button{background:#00380a;color:white;padding:16px;border-radius:30px}</style>
+<script>
+;(()=>{
+ const root=document.documentElement
+ if(location.hash||matchMedia('(prefers-reduced-motion:reduce)').matches||scrollY>4)return
+ try{if(sessionStorage.getItem('sc-pressure-v1'))return}catch{}
+ root.classList.add('charging')
+ // Fail open even if the main bundle never runs.
+ setTimeout(()=>root.classList.remove('charging'),7500)
+})()
+</script>
 </head>
 <body>
-<div id="boot"><img alt="Squeeze Club — Yuzu Pop!" src="https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/previews/hero.png"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <path id="arrow" d="M5 20H35M22 7L35 20L22 33" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path id="rays" d="M1 37Q22 -2 26 1L34 7Q36 10 5 40ZM10 47Q56 14 59 19L64 30Q64 32 12 51ZM10 60Q58 60 58 65L55 76Q53 78 9 64Z"/>
 </defs>
 </svg>
+<div id="under-pressure" aria-label="Under Pressure" role="region">
+  <div class="up-stage" aria-hidden="true">
+    <div class="up-brand"></div>
+    <div class="up-dial">
+      <svg viewBox="0 0 400 400">
+        <circle cx="200" cy="200" r="184" stroke-width="11" stroke-dasharray="2.1 10.75" opacity=".7"/>
+        <circle cx="200" cy="200" r="167" stroke-width="2" opacity=".26"/>
+        <circle id="up-arc" cx="200" cy="200" r="167" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" stroke-width="7" stroke-linecap="round" transform="rotate(-90 200 200)"/>
+        <g class="up-rays" fill="currentColor" stroke="none">
+          <use href="#rays" transform="translate(340 48) rotate(-12) scale(.8)"/>
+          <use href="#rays" transform="translate(60 352) rotate(168) scale(.8)"/>
+        </g>
+      </svg>
+    </div>
+    <div class="up-word up-left">Under</div>
+    <div class="up-word up-right">Pressure!</div>
+    <div class="up-gas"></div>
+  </div>
+  <div class="up-count" role="progressbar" aria-label="Loading Squeeze Club" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <svg viewBox="0 0 400 200" aria-hidden="true">
+      <defs>
+        <text id="up-digit" x="200" y="153" text-anchor="middle">0%</text>
+        <clipPath id="up-water"><path id="up-wave"/></clipPath>
+      </defs>
+      <use href="#up-digit" fill="#fff6b0" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/>
+      <g clip-path="url(#up-water)"><use href="#up-digit" fill="currentColor"/></g>
+    </svg>
+  </div>
+  <button id="skip-pressure" type="button">Skip intro<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14l12-7zM17 5h3v14h-3z"/></svg></button>
+</div>
 <canvas id="scene" aria-hidden="true"></canvas>
 <button id="sfx" aria-label="Sound effects" aria-pressed="false" title="Enable sound effects">
  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l6-5v16l-6-5H2Z"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="mute" d="m16 9 6 6m0-6-6 6"/><path class="hear" d="M16 8q4 4 0 8m3-11q6 7 0 14"/></g></svg><span>FX off</span>
@@ -701,7 +833,7 @@ dialog .item{color:inherit}
 <main>
 <section id="top" class="hero" aria-label="Squeeze Club">
   <div class="art" aria-hidden="true">
-    <div class="plate"></div><div class="plate"></div><div class="plate"></div>
+    <div class="sunlight"></div>
 
     <svg class="burst" viewBox="0 0 66 80"><use href="#rays"/></svg>
     <svg class="swoop" viewBox="0 0 88 100"><path d="M5 63Q47 45 61 4Q66 0 66 7Q53 54 8 68Q0 69 5 63M4 91Q43 80 62 51Q67 47 66 54Q50 87 8 97Q-1 97 4 91"/></svg>
@@ -723,10 +855,16 @@ dialog .item{color:inherit}
       <button class="cart" data-panel="cart" aria-haspopup="dialog">Cart <span id="count">0</span></button>
     </nav>
   </header>
-  <div class="intro">
+  <div class="intro waiting">
     <h1><span class="sr">Yuzu Pop!</span><svg id="type" viewBox="0 0 575 540" aria-hidden="true"></svg></h1>
     <p id="summary">Sparkling yuzu soda with real fruit.</p>
     <button class="pill" id="shop" aria-haspopup="dialog">Shop the 6-pack<svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+  </div>
+  <div id="shake">
+    <span>Tilt me!</span>
+    <span>Shake your<br>window!</span>
+    <svg class="window-cue" viewBox="0 0 92 38" aria-hidden="true"><path d="M10 12L3 20l8 7M3 20h15M82 12l7 8-8 7m8-7H74"/><g><rect x="27" y="3" width="38" height="31" rx="4"/><path d="M28 11h36M33 7h.6M39 7h.6"/></g></svg>
+    <svg viewBox="0 0 105 46" fill="none" aria-hidden="true"><path d="M99 5C84 32 47 40 8 21M27 15L6 20 19 38" /></svg>
   </div>
   <div class="controls">
     <button class="round" id="prev" aria-label="Previous flavor"><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
@@ -878,24 +1016,24 @@ dialog .item{color:inherit}
   <div id="content"></div>
 </dialog>
 <script>
-window.media={"cheers":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/cheers.webp","cyclesA":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/cyclesA.webp","cyclesB":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/cyclesB.webp","drinks":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/drinks.webp","labels":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/labels.webp","light-pool":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/light-pool.webp","lime-still":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/lime-still.webp","lime":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/lime.webp","peach-still":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/peach-still.webp","peach":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/peach.webp","pulp":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/pulp.webp","table":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/table.webp","yuzu-still":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/yuzu-still.webp","yuzu":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/yuzu.webp"}
+window.media={"cheers":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/cheers.webp","cyclesA":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/cyclesA.webp","cyclesB":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/cyclesB.webp","drinks":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/drinks.webp","labels":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/labels.webp","light-pool":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/light-pool.webp","lime-still":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/lime-still.webp","lime":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/lime.webp","nectar":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/nectar.webp","orchard":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/orchard.webp","peach-still":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/peach-still.webp","peach":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/peach.webp","probe":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/probe.webp","pulp":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/pulp.webp","table":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/table.webp","yuzu-still":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/yuzu-still.webp","yuzu":"https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/yuzu.webp"}
 function failed(){
- document.getElementById('boot').innerHTML='<button onclick="location.reload()">Reload Squeeze Club ↻</button>'
+ document.documentElement.classList.remove('charging')
+ const cover=document.createElement('div')
+ cover.id='boot'
+ const retry=document.createElement('button')
+ retry.textContent='Reload Squeeze Club ↻'
+ retry.onclick=()=>location.reload()
+ cover.appendChild(retry)
+ document.body.appendChild(cover)
 }
 async function geometryBytes(name){
- const result=await fetch('https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/ec0f5c1a60afab76027fe9731f102a8aa3e5f8c4/assets/'+name+'.bin')
+ const result=await fetch('https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/b38ff283954f0016d82e33846a91b9b71c0d51dd/assets/'+name+'.bin')
  if(!result.ok)throw Error(name)
  window.media[name]=new Uint8Array(await result.arrayBuffer())
 }
-Promise.all(['studio','flight'].map(geometryBytes)).then(()=>{
- const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/gh/madebysourasith-sudo/squeeze-club@dec89b5e0fce846edd5783276959cb4afef79288/squeeze.min.js";script.crossOrigin="anonymous";script.integrity="sha384-1Kj8oTiw+6PR8OG6gjPFjJlc2FOgcBQuFe1bCrKCX2bKv4JhEzE8MFFaFwInOx4P";script.onerror=failed;document.body.appendChild(script)
- const cover=document.getElementById('boot')
- function reveal(){
-   if(document.documentElement.classList.contains('film')||document.querySelector('.stage-still')||document.documentElement.classList.contains('still'))cover.remove()
-   else if(cover.isConnected)requestAnimationFrame(reveal)
- }
- reveal()
- setTimeout(()=>cover.remove(),6000)
+Promise.all(['studio','flight','wings'].map(geometryBytes)).then(()=>{
+ const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/gh/madebysourasith-sudo/squeeze-club@961839d391631800a1f3865cf1f9febfe60244ef/squeeze.min.js";script.crossOrigin="anonymous";script.integrity="sha384-9oSUX1YZ96X/4doWhn0UoUg/LruWdDGFx9wHdfphEadK7qWsK0zlJSv9bPgzlCwQ";script.onerror=failed;document.body.appendChild(script)
 }).catch(failed)
 </script>
 </body>

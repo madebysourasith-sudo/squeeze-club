@@ -17,17 +17,130 @@ const spacing={Y:70,U:69,Z:60,P:64,O:67,'!':34,E:64,A:72,C:66,H:68,L:60,I:35,M:8
 function word(str,x,y,width,height,slant){
   let dx=0
   const paths=Array.from(str,c=>{
-    const shape='<path transform="translate('+dx+' 0)" d="'+shapes[c]+'"/>'
+    const shape='<g transform="translate('+dx+' 0)"><path d="'+shapes[c]+'"/></g>'
     dx+=spacing[c]
     return shape
   }).join('')
   return '<g stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd" transform="translate('+x+' '+y+') skewY('+slant+') skewX(-10) scale('+width/(dx-5)+' '+height/100+')">'+paths+'</g>'
 }
-export function title(name,compact){
-  const svg=document.querySelector('#type')
+// Keep the drawing transforms on the parents. Each ink shape can then
+// squash about its own baseline without changing the type or scroll layout.
+function draw(svg,name,compact){
   svg.setAttribute('viewBox',compact?'0 0 1130 305':'0 0 575 540')
-  const rays='<use href="#rays" transform="translate('+(compact?'1040 130':'501 355')+') rotate(-6) scale(1.04 1.28)"/>'
+  const rays='<g class="accent"><use href="#rays" transform="translate('+(compact?'1040 130':'501 355')+') rotate(-6) scale(1.04 1.28)"/></g>'
   svg.innerHTML=(compact
     ?word(name,50,47,510,242,-4.5)+word('POP!',601,47,468,242,-4.5)
     :word(name,38,72,520,227,-7.4)+word('POP!',47,314,473,223,-7.4))+rays
+}
+
+export function heroType(portrait,reduce){
+  const svg=document.querySelector('#type'),summary=document.querySelector('#summary')
+  let current,ready=false
+  function stop(){
+    for(const node of [svg,summary]){
+      node.getAnimations({subtree:true}).forEach(a=>a.cancel())
+      node.querySelectorAll('.transient').forEach(el=>el.remove())
+    }
+  }
+  const enabled=()=>!reduce.matches && scrollY<innerHeight*.6 && !document.hidden
+  function play(el,frames,delay,duration,fill='backwards'){
+    return el.animate(frames,{duration,delay,fill})
+  }
+  function rise(letter,delay,dir,lower=false){
+    // The lower word has only a narrow slanted gap above it.
+    const peak=lower?'translateY(-.4%) scale(.97,1.014)':'translateY(-3%) rotate('+-dir*2+'deg) scale(.95,1.08)'
+    play(letter,[
+      {transform:'translate('+dir*8+'%,5%) rotate('+dir*6+'deg) scale(.72,.09)',opacity:0,easing:'cubic-bezier(.22,.72,.33,1)'},
+      {transform:peak,opacity:1,offset:.46,easing:'ease-in-out'},
+      {transform:'scale(1.012,.94)',offset:.72,easing:'ease-out'},
+      {transform:'none'}
+    ],delay,450)
+  }
+  // A short spray from the dot of the exclamation mark, in viewBox units.
+  function fizz(hit){
+    const group=document.createElementNS(svg.namespaceURI,'g')
+    group.setAttribute('transform',portrait.matches?'translate(990 223)':'translate(440 455)')
+    group.classList.add('transient','type-fizz')
+    svg.append(group)
+    const drops=[[45,-15,5],[114,4,10],[84,39,0],[115,64,6],[37,57,5]]
+    drops.forEach(([x,y,r],i)=>{
+      const drop=document.createElementNS(svg.namespaceURI,i===2?'path':'circle')
+      if(i===2)drop.setAttribute('d','M0 -18Q2 -2 15 0Q2 2 0 18Q-2 2 -15 0Q-2 -2 0 -18')
+      else drop.setAttribute('r',r)
+      group.append(drop)
+      const a=play(drop,[
+        {transform:'scale(0)',easing:'cubic-bezier(.17,.64,.34,1)'},
+        {transform:'translate('+x*.8+'px,'+(y*.8-13)+'px) scale(1)',offset:.52,easing:'ease-in'},
+        {transform:'translate('+x+'px,'+y+'px) scale(0)'}
+      ],hit+i*21,390,'both')
+      if(i===drops.length-1)a.onfinish=()=>group.remove()
+    })
+  }
+  function animate(dir,previous){
+    const [name,pop,rays]=svg.children
+    const rank=(i,n)=>dir>0?i:n-1-i
+    const switching=!!previous
+    if(previous){
+      previous.classList.add('transient')
+      svg.append(previous)
+      // Clear each position just before its replacement springs into view.
+      const letters=previous.querySelectorAll('path')
+      letters.forEach((letter,i)=>{
+        const a=play(letter,[
+          {transform:'none',opacity:1,easing:'ease-in'},
+          {transform:'translate('+-dir*15+'%,-25%) rotate('+-5*dir+'deg) scale(.8,.1)',opacity:0}
+        ],rank(i,letters.length)*22,140,'both')
+        if(rank(i,letters.length)===letters.length-1)a.onfinish=()=>previous.remove()
+      })
+    }
+    const letters=name.querySelectorAll('path')
+    letters.forEach((letter,i)=>rise(letter,(switching?143:0)+rank(i,letters.length)*(switching?29:50),dir))
+    pop.querySelectorAll('path').forEach((letter,i)=>{
+      if(!switching)return rise(letter,209+i*52,1,true)
+      play(letter,[
+        {transform:'none',easing:'ease-in-out'},
+        {transform:'scale(1.02,.74) rotate('+dir*2+'deg)',offset:.32,easing:'cubic-bezier(.2,.7,.35,1)'},
+        {transform:'translateY(-.4%) scale(.95,1.014)',offset:.62,easing:'ease-in-out'},
+        {transform:'none'}
+      ],105+rank(i,4)*46,405)
+    })
+    const hit=switching?(dir>0?384:245):500
+    play(rays,[
+      {transform:'scale('+(switching?1:0)+')',easing:'ease-in'},
+      {transform:'scale(0) rotate(-16deg)',offset:.3,easing:'cubic-bezier(.16,.85,.34,1)'},
+      {transform:'scale(1.28) rotate(4deg)',offset:.68,easing:'ease-in-out'},
+      {transform:'none'}
+    ],hit-100,333)
+    fizz(hit)
+    Array.from(summary.children).forEach((word,i)=>play(word,[
+      {transform:'translateY(96%)',opacity:0,easing:'cubic-bezier(.15,.77,.25,1)'},
+      {transform:'none',opacity:1}
+    ],(switching?160:340)+i*34,340))
+  }
+  function set(name,copy,dir){
+    stop()
+    const previous=svg.firstElementChild
+    current=name
+    draw(svg,name,portrait.matches)
+    summary.replaceChildren()
+    copy.split(' ').forEach((word,i)=>{
+      const span=document.createElement('span')
+      span.textContent=word
+      if(i)summary.append(' ')
+      summary.append(span)
+    })
+    if(ready && enabled())animate(dir,previous)
+  }
+  function start(){
+    if(ready)return
+    ready=true
+    svg.closest('.intro').classList.remove('waiting')
+    if(enabled())animate(1)
+  }
+  portrait.addEventListener('change',()=>{stop();draw(svg,current,portrait.matches)})
+  reduce.addEventListener('change',()=>{stop();if(reduce.matches)start()})
+  if(enabled())svg.closest('.intro').classList.add('waiting')
+  // Keep the copy available even if the 3D scene fails to load.
+  setTimeout(()=>{if(!document.documentElement.classList.contains('charging'))start()},1800)
+  return {set,start}
 }

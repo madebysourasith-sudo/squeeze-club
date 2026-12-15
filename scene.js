@@ -1,5 +1,5 @@
 import {canEnd,outerShell} from './lid.js'
-import {beads} from './patina.js'
+import {microdew} from './microdew.js'
 import {geometry} from './studio.js'
 import * as T from 'three'
 const tau=Math.PI*2
@@ -7,34 +7,6 @@ function rng(seed=138){
   return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 }
 
-// Bake a field of tiny lenses in cylinder coordinates. RG stores local position
-// across the bead, B is coverage and A is its small displaced contact shadow.
-function condensation(){
-  const w=2048,h=1344, pixels=new Uint8Array(w*h*4),rand=rng()
-  for(let n=0;n<9250;n++){
-    const x=Math.floor(rand()*w),y=Math.floor(rand()*h)
-    const r=1.1+Math.pow(rand(),6)*(n<1220?16:6)
-    const a=r*(.9+rand()*.2), b=r*(1+rand()*.48)
-    for(let i=-Math.ceil(a*1.6);i<=a*1.6;i++){
-      for(let j=-Math.ceil(b*1.6);j<=b*1.6;j++){
-        const u=i/a,v=j/b,k=4*(((x+i+w)%w)+w*((y+j+h)%h))
-        const edge=1-u*u-v*v
-        const shadow=1-(u-.26)**2-(v+.26)**2
-        if(shadow>0)pixels[k+3]=Math.max(pixels[k+3],Math.min(210,shadow*410))
-        if(edge>0){
-          pixels[k]=127+u*127; pixels[k+1]=127+v*127
-          pixels[k+2]=Math.min(255,edge*r*220)
-        }
-      }
-    }
-  }
-  const map=new T.DataTexture(pixels,w,h)
-  map.wrapS=T.RepeatWrapping
-  map.magFilter=T.LinearFilter
-  map.minFilter=T.LinearMipmapLinearFilter
-  map.generateMipmaps=true;map.needsUpdate=true
-  return map
-}
 const vertexShader=`
  varying vec3 N,P;
  void main(){
@@ -43,7 +15,9 @@ const vertexShader=`
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  }`
 const fragmentShader=`
- uniform sampler2D labels,dew,mark;
+ uniform sampler2D labels,mark,probe;
+ uniform float flash;
+ uniform vec2 keyCard;
  uniform float flavor, sweep, spotlight;
  uniform bool metal;
  varying vec3 N,P;
@@ -55,7 +29,7 @@ const fragmentShader=`
    tc.x*=1.38;
    vec2 uv=clamp(tc+.5,vec2(.009),vec2(.991));
    uv.x=(flavor+uv.x)/3.;
-   vec3 c=texture2D(labels,uv).rgb;
+   vec3 c=texture2D(labels,uv,-.45).rgb;
    if(abs(tc.x)>.486)c=textureLod(labels,uv,0.).rgb;
    if(tc.y>.025 && flavor<.1)c+=vec3(.0,.185,.018)*(1.-smoothstep(.06,.3,c.g));
    // Side print between the two fronts of the can.
@@ -71,6 +45,8 @@ const fragmentShader=`
    float grain=noise(gl_FragCoord.xy);
    float light=dot(key,n);
    vec3 col;
+   vec2 reflectUV=vec2(.5+atan(r.x,-r.z)*.159155,.5+.31831*asin(clamp(r.y,-1.,1.)));
+   vec3 studio=texture2D(probe,reflectUV).rgb;
    if(metal){
      // Reflections of broad softboxes, black flags and the warm studio floor.
      float lum=.39+.16*r.y+.31*sin(8.*r.x+2.*r.y)
@@ -93,15 +69,20 @@ const fragmentShader=`
        col=mix(col,vec3(.94,.96,1.)*stamp,smoothstep(.88,.995,n.z));
        col+=.18*band(n.y,.5,.13);
      }
-     col+=.26*pow(1.-abs(n.z),4.)+grain*.042;
+     if(P.y< -1.8){
+       col*=vec3(.96,.946,.926)*(.69+.32*band(P.y,-2.02,.043));
+       col+=vec3(.26,.248,.238)*band(P.y,-1.977,.013);
+     }
+     float roll=1.-smoothstep(.79,.98,abs(n.y));
+     col=mix(col,studio*studio*1.24,.31*roll);
+     col+=.17*pow(1.-abs(n.z),4.)+grain*.07;
+     col*=1.-.39*band(radius,.806,.025)*cap;
+     col*=1.-.28*band(P.y,1.987,.025);
+     col+=.22*band(P.y,2.054,.007);
+     col+=vec3(.21,.171,.116)*band(P.y,-1.971,.018);
+     col*=1.-.27*band(P.y,-2.048,.016);
    } else {
-     vec4 drop=texture2D(dew,vec2(phi/6.283185+.5,P.y/4.13+.5));
-     vec2 q=drop.rg*2.-1.;
-     float d=min(length(q),1.);
-     // Keep the mascot readable beneath the fine condensation.
-     float clearArt=smoothstep(.24,.56,length(vec2(phi+.09,1.44*(P.y+.46))));
-     float cover=drop.b*mix(.09,1.,clearArt);
-     vec3 base=paint(phi-.009*q.x*cover,P.y-.009*q.y*cover-.113*spotlight);
+     vec3 base=paint(phi,P.y-.113*spotlight-.058*(1.-spotlight));
      float height=P.y;
      float value=.61+.36*smoothstep(-.6,.67,light)+.028*n.z
        +.028*height/2.+.12*band(n.x,.92,.07);
@@ -115,16 +96,36 @@ const fragmentShader=`
      float strip=band(n.x,sweep,.079)+.35*band(n.x,sweep+.19,.038);
      col+=vec3(1.,.95,.82)*(.041+.105*spotlight)*strip*(.75+.25*n.y);
      col+=vec3(.47,.21,1.)*spotlight*(.47*band(n.x,-.93,.087)+.34*band(n.x,.93,.072));
-     col*=1.-.42*drop.a*clearArt*(1.-cover);
-     // A bright caustic opposite the light and a small specular reflection.
-     float glint=exp(-62.*dot(q-vec2(-.39,.47),q-vec2(-.39,.47)));
-     float crescent=band(d,.77,.17)*smoothstep(-.12,.9,dot(q,vec2(.6,-.92)));
-     float rim=band(d,.93,.055);
-     vec3 water=col*(.94-.51*pow(d,2.)-.15*q.y)+1.8*glint+1.18*crescent+.28*rim;
-     water+=.32*band(d,.8,.07)*smoothstep(.24,.78,q.y-q.x);
-     col=mix(col,water,cover)+grain*.062;
+     // Negative fill in the right third, a softbox feathering across the left
+     // and a warm reflection at the base of the printed aluminium shoulder.
+     float side=band(n.x,.49,.31);
+     float low=1.-smoothstep(-2.,-.35,P.y);
+     col*=vec3(1.,.986,.956)*(1.-.205*side-.105*low);
+     col+=vec3(.10,.082,.022)*low;
+     col*=vec3(.965,.946,.982);
+     col*=1.-.066*band(n.x,-.57,.38);
+     col+=vec3(.53,.442,.245)*band(n.x,.876,.057);
+     col+=vec3(.62,.59,.47)*band(P.y,1.817,.039)*band(n.x,-.31,.36);
+     col+=vec3(.093,.083,.041)*band(n.x,.75,.14);
+     col*=1.-.36*band(P.y,1.935,.058);
+     col+=.073*pow(studio,vec3(4.))*(.25+.75*max(0.,n.z));
+     col+=vec3(.125,.113,.08)*band(n.x,-.63,.09)*(.65+.35*n.y);
+     col+=grain*(.11-.049*flash);
      col*=mix(vec3(1.),vec3(1.,.967,.953),spotlight);
      col+=spotlight*vec3(.093,.037,.004)*band(P.y,-1.43,.48);
+     col+=flash*(col*.24*band(n.x,.55,.4)+vec3(.82,.79,.71)*band(P.y,1.81,.048)*band(n.x,-.7,.26));
+     col+=flash*vec3(1.,1.,.97)*band(n.x,-.798,.066)*band(P.y,1.8,.15);
+   }
+   // The strip light has a feathered edge, a narrow hot core and
+   // a dark flag alongside it. It glides across ink, water and rolled metal.
+   if(keyCard.y>0.){
+     float axis=n.x+.073*P.y-keyCard.x;
+     float soft=band(axis,0.,.171);
+     float streak=band(axis,.031,.034);
+     float sky=.52+.48*smoothstep(-1.65,1.97,P.y);
+     col*=1.-keyCard.y*.097*band(axis,-.22,.094);
+     col+=keyCard.y*vec3(.92,.97,1.)*sky*(soft+.72*streak)
+          *(metal?.37:.075+.11*clamp(col.g,0.,1.));
    }
    gl_FragColor=vec4(col,1.);
  }`
@@ -146,18 +147,17 @@ function sidePrint(){
  }
  return new T.CanvasTexture(paper)
 }
-let sharedDew
-export function buildCan(image){
+export function buildCan(image,probe){
  const pivot=new T.Group(),can=new T.Group()
  pivot.add(can)
  const map=new T.Texture(image)
  map.needsUpdate=true;map.anisotropy=4
  const flavor={value:0}
- const dew=sharedDew??=condensation()
  const mark=sidePrint()
- const sweep={value:0},spotlight={value:0}
+ const keyCard={value:new T.Vector2()}
+ const sweep={value:0},spotlight={value:0},flash={value:0}
  const material=metal=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{
-    flavor,sweep,spotlight,mark:{value:mark},labels:{value:map},metal:{value:metal},dew:{value:dew}
+    flavor,sweep,spotlight,flash,keyCard,probe:{value:probe},mark:{value:mark},labels:{value:map},metal:{value:metal}
  }})
  const steel=material(true),ink=material(false)
  function part(geo,mat=steel,y=0){
@@ -167,9 +167,15 @@ export function buildCan(image){
  part(geometry('body/ink'),ink)
  part(outerShell(geometry('body/steel')))
  part(outerShell(geometry('seams/steel')))
- const operate=canEnd(can,sweep,flavor,dew)
- can.add(beads(rng(239)))
- function light(y,t,focus,phase){
+ const operate=canEnd(can,sweep,flavor)
+ can.add(microdew(rng(138)))
+ function light(y,t,focus,phase,burst,entry){
+   const fade=1-T.MathUtils.smoothstep(y,0,.51)
+   const first=T.MathUtils.smoothstep(entry,.17,1.17)
+   const idle=.79+.17*Math.sin(t*.82)-.47*pivot.rotation.z
+   const axis=-1.21+(idle+1.21)*first-.37*can.rotation.y
+   flash.value=burst?T.MathUtils.smoothstep(phase,.24,.47)*(1-T.MathUtils.smoothstep(phase,.69,.89)):0
+   keyCard.value.set(axis,fade*(.58+.42*(1-first)+.42*flash.value))
    sweep.value=-.39+.33*Math.sin(y*2.1+t*.55)+focus*(.5+.69*Math.sin(phase*14.-.93))
    spotlight.value=focus
    operate(phase)
@@ -188,8 +194,11 @@ export function bubbles(){
  float edge=pow(1.-n.z,1.8);
  float spot=pow(max(dot(n,normalize(vec3(-.49,.55,.68))),0.),45.);
  float caustic=pow(max(dot(n,normalize(vec3(.44,-.72,.55))),0.),8.);
- float glow=spot+caustic*.83+edge;
- gl_FragColor=vec4(vec3(.23,.16,.08)+glow*1.6,clamp(glow+.32*pow(1.-n.z,.6),0.,1.));
+ float meniscus=exp(-abs(n.z-.465)*9.);
+ float glow=spot+caustic*.82+edge*.83;
+ vec3 tint=vec3(.21,.116,.025)+glow*1.62;
+ tint*=1.-.65*meniscus;
+ gl_FragColor=vec4(tint,clamp(glow+.42*meniscus+.16*pow(1.-n.z,.6),0.,1.));
  }`})
  const mesh=new T.InstancedMesh(geometry,mat,105)
  mesh.frustumCulled=false

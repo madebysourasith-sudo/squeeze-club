@@ -12,6 +12,16 @@
 <meta property="og:image" content="https://raw.githubusercontent.com/madebysourasith-sudo/squeeze-club/main/previews/hero.png">
 <meta name="twitter:card" content="summary_large_image">
 <!--css-->
+<script>
+;(()=>{
+ const root=document.documentElement
+ if(location.hash||matchMedia('(prefers-reduced-motion:reduce)').matches||scrollY>4)return
+ try{if(sessionStorage.getItem('sc-pressure-v1'))return}catch{}
+ root.classList.add('charging')
+ // Fail open even if the main bundle never runs.
+ setTimeout(()=>root.classList.remove('charging'),7500)
+})()
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -20,6 +30,36 @@
 <path id="rays" d="M1 37Q22 -2 26 1L34 7Q36 10 5 40ZM10 47Q56 14 59 19L64 30Q64 32 12 51ZM10 60Q58 60 58 65L55 76Q53 78 9 64Z"/>
 </defs>
 </svg>
+<div id="under-pressure" aria-label="Under Pressure" role="region">
+  <div class="up-stage" aria-hidden="true">
+    <div class="up-brand"></div>
+    <div class="up-dial">
+      <svg viewBox="0 0 400 400">
+        <circle cx="200" cy="200" r="184" stroke-width="11" stroke-dasharray="2.1 10.75" opacity=".7"/>
+        <circle cx="200" cy="200" r="167" stroke-width="2" opacity=".26"/>
+        <circle id="up-arc" cx="200" cy="200" r="167" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" stroke-width="7" stroke-linecap="round" transform="rotate(-90 200 200)"/>
+        <g class="up-rays" fill="currentColor" stroke="none">
+          <use href="#rays" transform="translate(340 48) rotate(-12) scale(.8)"/>
+          <use href="#rays" transform="translate(60 352) rotate(168) scale(.8)"/>
+        </g>
+      </svg>
+    </div>
+    <div class="up-word up-left">Under</div>
+    <div class="up-word up-right">Pressure!</div>
+    <div class="up-gas"></div>
+  </div>
+  <div class="up-count" role="progressbar" aria-label="Loading Squeeze Club" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <svg viewBox="0 0 400 200" aria-hidden="true">
+      <defs>
+        <text id="up-digit" x="200" y="153" text-anchor="middle">0%</text>
+        <clipPath id="up-water"><path id="up-wave"/></clipPath>
+      </defs>
+      <use href="#up-digit" fill="#fff6b0" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/>
+      <g clip-path="url(#up-water)"><use href="#up-digit" fill="currentColor"/></g>
+    </svg>
+  </div>
+  <button id="skip-pressure" type="button">Skip intro<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14l12-7zM17 5h3v14h-3z"/></svg></button>
+</div>
 <canvas id="scene" aria-hidden="true"></canvas>
 <button id="sfx" aria-label="Sound effects" aria-pressed="false" title="Enable sound effects">
  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l6-5v16l-6-5H2Z"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="mute" d="m16 9 6 6m0-6-6 6"/><path class="hear" d="M16 8q4 4 0 8m3-11q6 7 0 14"/></g></svg><span>FX off</span>
@@ -27,7 +67,7 @@
 <main>
 <section id="top" class="hero" aria-label="Squeeze Club">
   <div class="art" aria-hidden="true">
-    <div class="plate"></div><div class="plate"></div><div class="plate"></div>
+    <div class="sunlight"></div>
 
     <svg class="burst" viewBox="0 0 66 80"><use href="#rays"/></svg>
     <svg class="swoop" viewBox="0 0 88 100"><path d="M5 63Q47 45 61 4Q66 0 66 7Q53 54 8 68Q0 69 5 63M4 91Q43 80 62 51Q67 47 66 54Q50 87 8 97Q-1 97 4 91"/></svg>
@@ -49,10 +89,16 @@
       <button class="cart" data-panel="cart" aria-haspopup="dialog">Cart <span id="count">0</span></button>
     </nav>
   </header>
-  <div class="intro">
+  <div class="intro waiting">
     <h1><span class="sr">Yuzu Pop!</span><svg id="type" viewBox="0 0 575 540" aria-hidden="true"></svg></h1>
     <p id="summary">Sparkling yuzu soda with real fruit.</p>
     <button class="pill" id="shop" aria-haspopup="dialog">Shop the 6-pack<svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>
+  </div>
+  <div id="shake">
+    <span>Tilt me!</span>
+    <span>Shake your<br>window!</span>
+    <svg class="window-cue" viewBox="0 0 92 38" aria-hidden="true"><path d="M10 12L3 20l8 7M3 20h15M82 12l7 8-8 7m8-7H74"/><g><rect x="27" y="3" width="38" height="31" rx="4"/><path d="M28 11h36M33 7h.6M39 7h.6"/></g></svg>
+    <svg viewBox="0 0 105 46" fill="none" aria-hidden="true"><path d="M99 5C84 32 47 40 8 21M27 15L6 20 19 38" /></svg>
   </div>
   <div class="controls">
     <button class="round" id="prev" aria-label="Previous flavor"><svg viewBox="0 0 40 40"><use href="#arrow"/></svg></button>

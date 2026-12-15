@@ -1,19 +1,32 @@
+import {buttonDrips} from './button-drips.js'
 import {waterLens} from './water-lens.js'
 
 const surface='.pill,.cart,.round,#sfx,#dock>button,.ingredient button,#shuffle'
 const element=e=>e.target.closest?.(surface)
 const clamp=x=>Math.max(0,Math.min(1,x))
 export function liquidButtons(reduce){
- let held,point,lastX,sequence=0
+ let held,point,lastX,hovered,sequence=0
  const fine=matchMedia('(hover:hover) and (pointer:fine)')
  const lenses=new WeakMap()
  const visible=new Set()
  const dialog=document.querySelector('dialog')
+ const drips=buttonDrips(dialog,reduce)
  function sync(b){
    const allowed=!reduce.matches&&!document.hidden&&(!dialog.open||dialog.contains(b))
    lenses.get(b)?.flow(allowed&&visible.has(b))
  }
- function refresh(){visible.forEach(sync)}
+ function leaveHover(){
+   if(!hovered)return
+   lenses.get(hovered)?.hover(.5,false)
+   drips.withdraw(hovered)
+   hovered=null
+   lastX=null
+ }
+ function refresh(){
+   drips.stop()
+   leaveHover()
+   visible.forEach(sync)
+ }
  const visibility=new IntersectionObserver(entries=>{
    for(const {target:b,isIntersecting} of entries){
      if(isIntersecting&&b.isConnected)visible.add(b)
@@ -27,6 +40,7 @@ export function liquidButtons(reduce){
  // shared query on every frame, including before change events dispatch.
  const motionEvents=matchMedia(reduce.media)
  motionEvents.addEventListener('change',refresh)
+ fine.addEventListener('change',leaveHover)
  const sizes=new ResizeObserver(entries=>{
    for(const {target,contentRect:r} of entries)lenses.get(target.parentElement)?.resize(r.width,r.height)
  })
@@ -36,7 +50,7 @@ export function liquidButtons(reduce){
      const canvas=document.createElement('canvas')
      canvas.className='water-lens'
      canvas.setAttribute('aria-hidden','true')
-     const lens=waterLens(canvas,sequence++*2.4)
+     const lens=waterLens(canvas,sequence++*2.4,!!b.closest('#top')||b.id==='sfx',u=>drips.spill(b,u))
      if(!lens)continue
      b.append(canvas)
      lenses.set(b,lens)
@@ -87,21 +101,24 @@ export function liquidButtons(reduce){
    lenses.get(b)?.release(point.x,commit)
    if(commit)b.animate([{scale:'.958 .92'},{scale:'1.018 1.045',offset:.45},{scale:'1 1'}],{duration:300,easing:'ease-out'})
  }
- document.addEventListener('pointermove',e=>{
+ function hover(e){
    if(reduce.matches||e.pointerType==='touch'||!fine.matches)return
    const b=element(e)
    if(!b||b.disabled)return
    const {x}=position(b,e)
-   const delta=lastX==null?0:x-lastX
-   if(lastX==null||Math.abs(delta)>.012){
-     lenses.get(b)?.stir(x,lastX==null ? .14 : Math.min(.095,Math.abs(delta)*.32))
-     lastX=x
-   }
- })
+   if(hovered!==b){
+     leaveHover()
+     hovered=b
+     lenses.get(b)?.hover(x,true)
+   }else if(lastX!=null)lenses.get(b)?.swipe(x,x-lastX)
+   lastX=x
+ }
+ document.addEventListener('pointerover',hover)
+ document.addEventListener('pointermove',hover)
  document.addEventListener('pointerout',e=>{
    const b=element(e)
    if(!b||b.contains(e.relatedTarget))return
-   lastX=null
+   if(hovered===b)leaveHover()
    b.style.removeProperty('--glint')
    b.style.removeProperty('--rise')
    if(b===held&&e.pointerType!=='touch')release(false)
@@ -111,8 +128,8 @@ export function liquidButtons(reduce){
    if(e.isPrimary&&e.button===0&&b&&!b.disabled)press(b,e)
  },true)
  document.addEventListener('pointerup',e=>{if(e.isPrimary)release(element(e)===held)},true)
- document.addEventListener('pointercancel',()=>release(false),true)
- window.addEventListener('blur',()=>release(false))
+ document.addEventListener('pointercancel',()=>{leaveHover();release(false)},true)
+ window.addEventListener('blur',()=>{release(false);refresh()})
  document.addEventListener('keydown',e=>{
    const b=element(e)
    if(!e.repeat&&b&&!b.disabled&&(e.key===' '||e.key==='Enter'))press(b)

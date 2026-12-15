@@ -1,3 +1,4 @@
+import {sectionTitles} from './motion.js'
 import {radioPlayer} from './radio.js'
 
 const $=s=>document.querySelector(s)
@@ -14,19 +15,17 @@ export function club(select,labels,reduce){
    p.style.backgroundPosition=i*50+'% center'
  })
  const radio=radioPlayer(labels)
+ const titles=sectionTitles(reduce)
  let current=0
- function syncFlavor(i){
+ function syncFlavor(i,direction){
    const [fruit,name,recipe,bg,ink]=drinks[i]
    const bar=$('#bar')
    bar.style.setProperty('--back',bg)
    bar.style.setProperty('--type',ink)
    photos.forEach((p,k)=>p.classList.toggle('show',i===k))
-   $('#drink-title').innerHTML=fruit+'<br>'+name
+   titles.recipe(fruit,name,i!==current?direction:0)
    $('#pour').textContent=recipe
    $('#drink-number').textContent='0'+(i+1)+' / 03'
-   if(i!==current&&!reduce.matches){
-     $('#drink-title').parentElement.animate([{transform:'translateY(14px)',opacity:.2},{transform:'none',opacity:1}],{duration:400,easing:'ease-out'})
-   }
    current=i
    radio.track(i)
  }
@@ -67,5 +66,5 @@ export function club(select,labels,reduce){
    })
    if(!jump.hidden&&$('#dock').hidden)menu(false)
  }
- return {paint,syncFlavor}
+ return {paint,syncFlavor,paintTitles:titles.paint}
 }

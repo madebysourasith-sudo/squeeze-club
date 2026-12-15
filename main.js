@@ -1,20 +1,31 @@
+import {underPressure} from './under-pressure.js'
 import {chapters} from './scroll.js'
-import { title } from './lettering.js'
+import { heroType } from './lettering.js'
 import { createScene } from './journey.js'
 const $=s=>document.querySelector(s)
 const flavors=[
- {name:'Yuzu',sun:'#ffdf36',ink:'#00380a',color:'#e9fc05',copy:'A little tart, a little floral. Yuzu brings a bright citrus bite that lingers after the bubbles fade.'},
+ {name:'Yuzu',sun:'#ffcf08',ink:'#00380a',color:'#e9fc05',copy:'A little tart, a little floral. Yuzu brings a bright citrus bite that lingers after the bubbles fade.'},
  {name:'Peach',sun:'#ffacc8',ink:'#57142c',color:'#ffafc9',copy:'Soft peach sweetness meets a sharp burst of fizz. Best enjoyed ice cold, preferably in the sun.'},
  {name:'Lime',sun:'#b5fbc7',ink:'#003c32',color:'#aafbad',copy:'Fresh lime up front, a hint of peel at the finish. Pour it over a mountain of crushed ice.'}
 ]
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const portrait=matchMedia('(max-aspect-ratio:1/1)')
+const type=heroType(portrait,reduce)
 const dialog=$('dialog')
-const plates=[...document.querySelectorAll('.plate')]
+const loading=underPressure(reduce,type.start)
+// Decode all first-frame textures together so no unlit placeholder
+// can reach the hero. Preserve the texture loader's retry on a failed decode.
 const labels=new Image()
 labels.crossOrigin='anonymous'
 labels.src=media.labels
-plates.forEach((el,i)=>el.style.backgroundImage='url('+media[flavors[i].name.toLowerCase()]+')')
+async function decode(key){
+  const image=new Image()
+  image.crossOrigin='anonymous'
+  image.src=media[key]
+  await image.decode()
+  return image
+}
+const paint=Promise.all(['probe','orchard','pulp'].map(key=>decode(key).catch(()=>null).finally(()=>loading?.mark(10))))
 let current=0, scene, page
 function select(i,direction=1){
   current=(i+3)%3
@@ -22,24 +33,34 @@ function select(i,direction=1){
   document.body.style.setProperty('--sun',flavor.sun)
   document.body.style.setProperty('--ink',flavor.ink)
   $('meta[name=theme-color]').content=flavor.sun
-  plates.forEach((el,k)=>el.classList.toggle('on',k===current))
-  title(name.toUpperCase(),portrait.matches)
   $('h1 span').textContent=name+' Pop!'
-  $('#summary').textContent=current===1?'Sparkling soda with real peach.':'Sparkling '+name.toLowerCase()+' soda with real fruit.'
+  const copy=current===1?'Sparkling soda with real peach.':'Sparkling '+name.toLowerCase()+' soda with real fruit.'
+  type.set(name.toUpperCase(),copy,direction)
   $('#counter').textContent='0'+(current+1)+' / 03'
   $('#live').textContent=name+' Pop! Flavor '+(current+1)+' of 3.'
-  page?.syncFlavor(current)
-  if(scene){
-    scene.spin(current,direction)
-    if(!reduce.matches)$('#type').animate([{transform:'translateY(10px) scale(.94)',opacity:.45},{transform:'translateY(-3px) scale(1.02)',opacity:1,offset:.6},{transform:'none'}],{duration:440,easing:'ease-out'})
-  }
+  page?.syncFlavor(current,direction)
+  scene?.spin(current,direction)
 }
 select(0)
-portrait.onchange=()=>title(flavors[current].name.toUpperCase(),portrait.matches)
-Promise.all([labels.decode(),document.fonts.load("64px Bangers")]).then(()=>{
-  scene=createScene($('#scene'),labels,reduce,current)
+Promise.all([labels.decode().then(()=>loading?.mark(12)),paint,
+  document.fonts.load("64px Bangers").finally(()=>loading?.mark(6))]).then(async ([,maps])=>{
+  // Avoid allocating one JS string per byte when unpacking the offline meshes.
+  for(const key of ['flight','studio','wings']){
+    const data=media[key]
+    if(typeof data!=='string')continue
+    if(Uint8Array.fromBase64)media[key]=Uint8Array.fromBase64(data)
+    else{
+      const raw=atob(data),bytes=new Uint8Array(raw.length)
+      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+      media[key]=bytes
+    }
+  }
+  const first=current
+  scene=await createScene($('#scene'),labels,reduce,current,maps,loading)
   page.ready(scene)
-})
+  if(current!==first)scene.spin(current,1)
+  if(!scene.film)loading?.finish()
+}).catch(error=>{loading?.finish();console.error(error)})
 $('#prev').onclick=()=>select(current-1,-1)
 $('#next').onclick=()=>select(current+1)
 $('#home').onclick=()=>select(0)

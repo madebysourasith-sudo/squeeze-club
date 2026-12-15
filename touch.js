@@ -22,28 +22,8 @@ export function accents(reduce){
      lastTick=performance.now()
    }
  })
- function sprinkle(x,y){
-   if(reduce.matches)return
-   const layer=document.createElement('div')
-   layer.className='pop-dust'
-   layer.style.cssText='left:'+x+'px;top:'+y+'px'
-   document.body.append(layer)
-   const count=9
-   for(let j=0;j<count;j++){
-     const a=j*6.283/count,d=24+(j*17)%31
-     const fleck=document.createElement('i')
-     fleck.style.color=palette[j%palette.length]
-     layer.append(fleck)
-     const offset=p=>'translate('+Math.cos(a)*d*p+'px,'+(Math.sin(a)*d*p+16*p*p)+'px) rotate('+(j*37+80*p)+'deg) '
-     fleck.animate([{transform:offset(.06)+'scale(.04)'},{transform:offset(.63)+'scale(1.13)',offset:.34},{transform:offset(1)+'scale(0)'}],{duration:470+j%4*46,easing:'ease-out',fill:'both'})
-   }
-   setTimeout(()=>layer.remove(),720)
- }
  tapSurface.addEventListener('pointerdown',e=>{
-   if(tapSurface.hasPointerCapture(e.pointerId)){
-     effect('bubble')
-     sprinkle(e.clientX,e.clientY)
-   }
+   if(tapSurface.hasPointerCapture(e.pointerId))effect('bubble')
  })
  document.addEventListener('click',e=>{
    const b=e.target.closest('button')

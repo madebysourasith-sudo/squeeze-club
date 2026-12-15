@@ -24,7 +24,7 @@ export function spray(common,opacity,rand,shape){
    blending:T.AdditiveBlending,
    vertexShader:`
    attribute vec4 randomSeed;
-   uniform float age,clock,release,fall,thin,scale;
+   uniform float age,clock,release,fall,thin,scale,heroShot,headroom;
    varying float light,star,fade;
    void main(){
      float q=randomSeed.x;
@@ -44,6 +44,7 @@ export function spray(common,opacity,rand,shape){
        p.x+=(q-.5)*.23;
        p.y+=.36*sin(phase*3.14)*jet;
      }
+     vec3 source=p;
      p.y=p.y*.918+.055-3.55*fall;
      p.y=p.y*(.36+.64*release)+.47*(1.-release);
      p.xz*=(.36+.64*release);
@@ -52,7 +53,21 @@ export function spray(common,opacity,rand,shape){
      fade*=1.-smoothstep(-.21,.25,p.y)*smoothstep(1.72,2.41,abs(p.x));
      float cluster=.5+.25*sin(position.x*6.+position.y*9.)+.25*cos(position.z*13.-position.y*4.);
      fade=mix(fade*(.34+.9*smoothstep(.28,.71,cluster))*(1.+.3*smoothstep(.3,1.6,-p.z)),1.-.54*smoothstep(1.61,1.83,-position.y),star);
+     if(heroShot>.5){
+       float rise=smoothstep(0.,.79,release);
+       float spread=(.052+.83*release+.32*fall)*(.195+.62*smoothstep(-2.63,-.40,position.y)+.118*release);
+       p.xz=source.xz*spread;
+       p.x*=mix(.835,.513,thin);
+       float lobe=sin(1.44*position.x-.57*position.z)+.46*sin(3.*position.x+position.y);
+       float flight=max(0.,sqrt(fall)-.103*lobe);
+       p.x+=.39*flight*position.x;
+       p.y=2.054+headroom*((source.y+1.32)*(.099+.731*rise)+1.035*rise)-4.38*flight*flight;
+       p.y+=rise*headroom*(.174*sin(2.26*p.x+1.43*p.z+8.4*age)+.269*sin(1.49*p.x-.81*p.z-4.9*age)-.115*p.x-.038*p.x*p.x);
+       p.x+=.116*rise*(p.y-2.);
+       fade=(star>.5?.43:.2+.64*power)*smoothstep(.04,.62,release);
+     }
      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+     fade*=1.-heroShot*smoothstep(mix(.77,.36,thin),mix(.86,.44,thin),gl_Position.y/gl_Position.w);
      light=pow(.5+.5*cos(phase*19.+rnd*379.+clock*3.8),3.);
      gl_PointSize=scale*mix(.008+.054*pow(randomSeed.w,5.),.19+.34*light,star);
    }`,

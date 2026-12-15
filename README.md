@@ -14,6 +14,10 @@ Download or clone the repository and open `index.html` in a modern browser. The 
 
 Squeeze Club is a concept brand. Prices and product details are illustrative. The demo cart stores selections locally and cannot submit orders or take payments.
 
+## Under Pressure
+
+[Try the live site](https://squeeze-club.aura.build/). Drag the can to see the 3D condensation follow its tilt. Shake the browser window on desktop to trigger the burst of foam. Hover over a liquid button to stir the water and release drops. When the pointer leaves, the last drops finish falling.
+
 ## Big Fizz
 
 ![A golden wave wraps around the Yuzu Pop can](previews/desktop-big-fizz.jpg)
@@ -34,6 +38,7 @@ Use Node.js 22 and pnpm. The production WebP artwork and binary meshes are alrea
 pnpm install --frozen-lockfile
 pnpm build
 node check-opening.mjs
+node check-overflow.mjs
 node water/flip/check.mjs
 ```
 
@@ -47,7 +52,7 @@ node water/flip/check.mjs
 
 ## Aura edition
 
-`aura.html` contains the editable markup and CSS, with the hero artwork visible while the 3D scene loads. This edition requires internet access. It uses pinned GitHub assets and a jsDelivr script with a SHA-384 integrity check.
+`aura.html` contains the editable markup and CSS, including the Under Pressure intro. This edition requires internet access. It uses pinned GitHub assets and a jsDelivr script with a SHA-384 integrity check.
 
 Run `node build-aura.mjs` to reproduce the current Aura file. The production bundle and the Three.js license also live on `codex/aura-runtime` so the script can be served within the CDN package size limit. After modifying the scene, rebuild, commit the results to `main`, then put the same `squeeze.min.js` on the runtime branch. Use that branch’s commit for the script and the commit containing the media for the assets. Run `node build-aura.mjs <assets-commit-sha> <script-commit-sha>` with the full commit hashes and import the resulting HTML into Aura.
 

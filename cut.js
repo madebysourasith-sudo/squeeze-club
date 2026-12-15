@@ -52,12 +52,21 @@ export function signature(world,model,flavor){
    const spin=.21*(1-approach)-.83*arc+.16*recoil+pi*2*burst+.28*drift
    return {x,y,s,z:z+.021*Math.sin(time*1.45)*burst,rx,yaw:spin}
  }
- function draw(L,follow,t,camera,quiet,fruit,renderer){
+ function draw(L,follow,t,camera,quiet,fruit,renderer,pressure,heldOpen){
+   const burst=pressure.phase
    const {w,h,bridge,narrow}=L
    const p=sat((follow-bridge.y)/Math.max(1,bridge.h-h))
    const focus=quiet?0:ease(follow,bridge.y-h*.58,bridge.y)*(1-ease(follow,bridge.y+bridge.h-h,bridge.y+bridge.h-.48*h))
    if(!quiet)liquid.warm(renderer,perspective)
-   model.light(quiet?0:follow/h,t,focus,p)
+   // The metal yields at the click. Pressure can keep feeding foam
+   // through the open score while the main jet is still below the rim.
+   const tear=pressure.foamTime<0?0:.224+.159*ease(pressure.foamTime,0,.27)
+   const lidPhase=pressure.introLid|| (burst?Math.min(.82,Math.max(burst,tear)):heldOpen?.82:p)
+   model.light(follow/h,t,focus,lidPhase,burst,pressure.entry)
+   if(burst){
+     liquid.draw(burst,t,model.pivot,L,renderer,camera,fruit,pressure)
+     return camera
+   }
    if(quiet||follow<bridge.y-h*1.12||follow>bridge.y+bridge.h+.12*h){
      liquid.hide()
      return camera
@@ -140,19 +149,80 @@ export function productShadows(world){
    return plane
  }
  const soft=plane(false,strength),contact=plane(true,ground)
- return (L,pivot,y,quiet,t)=>{
+ // Project the wet objects onto the yellow sweep. Tight contact and
+ // broad penumbra are separate, so they can respond to lift independently.
+ const floorPower={value:1}
+ const floor=new T.Group()
+ const oval=new T.PlaneGeometry(2,2)
+ const spots=Array.from({length:9},()=>{
+   const mesh=new T.Mesh(oval,new T.ShaderMaterial({
+     transparent:true,depthWrite:false,
+     uniforms:{power:floorPower,alpha:{value:0}},
+     vertexShader:`varying vec2 st;
+       void main(){st=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+     fragmentShader:`varying vec2 st;uniform float power,alpha;
+       void main(){
+        float f=exp(-4.5*dot(st,st));
+        gl_FragColor=vec4(.295,.125,.001,power*alpha*f);
+       }`
+   }))
+   mesh.renderOrder=-5
+   floor.add(mesh)
+   return mesh
+ })
+ world.add(floor)
+ const q=new T.Vector3()
+ function cast(i,x,y,w,h,angle,a){
+   const spot=spots[i]
+   spot.position.set(x,y,0)
+   spot.scale.set(w,h,1)
+   spot.rotation.z=angle
+   spot.material.uniforms.alpha.value=a
+ }
+ return (L,pivot,y,quiet,t,fruit,blast,overhead=0)=>{
    const {x,y:cy,z}=pivot.position,s=pivot.scale.x
+   const hero=1-ease(y,0,L.h*.44)
+   floor.visible=hero>.001
+   if(floor.visible){
+     floorPower.value=hero*(1-.69*blast)*(1-overhead)
+     const base=L.hero,unit=Math.min(base.h*.201,base.w*.122)
+     const fy=-base.y-base.h*.908+y
+     const foot=x+Math.sin(pivot.rotation.z)*s*2.04+s*.57
+     const w=unit
+     const bottom=cy-s*(2.06*Math.cos(pivot.rotation.z)+.83*Math.hypot(Math.sin(pivot.rotation.z),Math.sin(pivot.rotation.x)))
+     const lift=Math.max(0,bottom-fy)
+     const air=Math.min(1,lift/w)
+     const roll=Math.sin(pivot.rotation.z)
+     const grounded=x+2.04*s*roll-.77*s*Math.tanh(roll*4.6)
+     // The contact follows the lowest point of the rolled rim. As the
+     // can rises the soft shadow widens and the contact disappears first.
+     cast(0,foot+w*.61,fy-.054*w,(2.08+air)*w,(.281+.18*air)*w,-.082,.34-.15*air)
+     cast(1,grounded,Math.min(fy,bottom)+.026*w,(.65+air)*w,(.092+.18*air)*w,-.03,.98/(1+air*13))
+     cast(2,foot+.066*w,fy+.012*w,1.66*w,.165*w,-.056,.6/(1+air*4))
+     fruit.updateMatrixWorld()
+     for(const [idx,id] of [2,4,7].entries()){
+       const obj=fruit.children[id]
+       q.setFromMatrixPosition(obj.matrixWorld)
+       const r=obj.matrixWorld.getMaxScaleOnAxis()
+       const h=idx===0?fy-.165*w:fy+(idx===1?.42:.26)*w
+       const height=Math.max(0,q.y-r-h)
+       const shade=(idx===2?.22:idx===1?.86:1.15)/(1+height*.024)
+       const cx=q.x+(idx===1?r*.8:0)
+       cast(3+idx*2,cx,h,r*(idx===1?1.97:1.37),r*.19,-.04,.9*shade)
+       cast(4+idx*2,cx+w*.31,h-w*.078,1.82*r,r*.31,-.24,.28*shade)
+     }
+   }
    const table=1-ease(Math.abs(y-L.story)/L.h,.01,.29)
    const focus=ease(y,L.centre-L.h*.4,L.centre)*(1-ease(y,L.exit,L.exit+L.h*.5))
    const floating=1-ease(y,L.packStart,L.shop-.38*L.h)
    const light=.045*Math.sin(2*y/L.h+t*.62)
    const pitch=Math.abs(pivot.rotation.x)
-   strength.value=quiet?0:floating*(.19+.12*focus+.44*(1-ease(Math.abs(y-L.stops[0].top)/L.h,0,.47)))*(1-ease(pitch,.46,.85))
+   strength.value=quiet?0:(1-overhead)*(1-hero*.55)*floating*(.19+.12*focus+.44*(1-ease(Math.abs(y-L.stops[0].top)/L.h,0,.47)))*(1-ease(pitch,.46,.85))
    soft.visible=strength.value>.001
    soft.scale.set(s,s*Math.cos(pitch),s)
    soft.rotation.z=pivot.rotation.z
    soft.position.set(x+s*(.24+light),cy-s*(.3+light),z-s*2.36)
-   ground.value=.46*table+.23*(1-ease(y,0,.33*L.h))
+   ground.value=.46*table
    contact.visible=ground.value>.001
    contact.scale.set(s*1.28,s*(.103+.065*(1-table)),s)
    contact.position.set(x+s*.08,cy-2.07*s,z-s*1.5)

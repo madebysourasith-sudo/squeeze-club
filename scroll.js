@@ -7,7 +7,7 @@ const ease=x=>clamp(x)**2*(3-2*clamp(x))
 const svgArrow='<svg viewBox="0 0 40 40" aria-hidden="true"><use href="#arrow"/></svg>'
 export function chapters({select,flavors,labels,reduce,buy,add,openCart}){
  const hero=$('#top'),track=$('#flavors'),showcase=$('.showcase'),story=$('#story'),mix=$('#mix'),end=$('#end')
- const wave=crest(track),pick=lettering($('#pick')),toast=lettering($('.toast h2')),build=lettering($('#mix-title')),spray=fizz($('.toast'))
+ const wave=crest(track),pick=lettering($('#pick')),toast=lettering($('.toast h2')),spray=fizz($('.toast'))
  const accent=accents(reduce)
  const extra=club(select,labels,reduce)
  const dock=$('#dock')
@@ -115,7 +115,7 @@ export function chapters({select,flavors,labels,reduce,buy,add,openCart}){
    const assemble=quiet?1:ease((.92-d.top/h)/.92)
    mix.style.setProperty('--open',assemble)
    burst.style.rotate=(quiet?10:10-d.top/h*62)+'deg'
-   build(Math.min(1,assemble*1.35))
+   extra.paintTitles(h,quiet)
    const bridge=$('.bridge')
    const show=$('#encore').getBoundingClientRect()
    accent(h,quiet,bridge.getBoundingClientRect(),d,show,e)

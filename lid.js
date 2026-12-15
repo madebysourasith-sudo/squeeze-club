@@ -160,7 +160,6 @@ void main(){
 
 const fragmentShader=`
 uniform vec4 action;
-uniform sampler2D dew;
 uniform float sweep,flavor;
 varying vec3 eye,N,local,point;
 varying float kind,land;
@@ -225,11 +224,11 @@ void main(){
  vec3 col=env;
  if(kind<1.5){
    float phi=atan(p.y,p.x);
-   float wash=.565+.065*cos(2.*phi+sweep*.5)+.047*sin(4.*phi-.5)+.125*band(p.x,sweep*.47,.21)
+   float wash=.508+.065*cos(2.*phi+sweep*.5)+.047*sin(4.*phi-.5)+.125*band(p.x,sweep*.47,.21)
       +.056*sin(7.*p.y+2.*p.x)+.09*band(p.x+.3*p.y,-.39,.12);
    wash+=.022*noise(floor(vec2(rad*1940.,phi*6.)));
    // Rolled annular ribs, a pressed finger well and a hairline score.
-   wash+=.12*band(rad,.646,.009)-.18*band(rad,.633,.007)+.07*band(rad,.618,.009);
+   wash+=.145*band(rad,.646,.009)-.25*band(rad,.633,.008)+.078*band(rad,.618,.009)-.17*band(rad,.688,.025);
    float well=length((p-vec2(0.,-.383))/vec2(.236,.209));
    float bevel=band(well,1.,.091);
    wash+=bevel*clamp(1.22*p.x-1.5*(p.y+.383),-.29,.26)-.095*(1.-smoothstep(.88,1.,well));
@@ -246,7 +245,7 @@ void main(){
    float penumbra=.10+h*.44;
    float shade=(1.-smoothstep(.83-penumbra,1.08+penumbra,outside))
        *(.14+.86*smoothstep(.81-penumbra,1.06+penumbra,inner));
-   wash*=1.-shade*(.63-.12*h);
+   wash*=1.-shade*(.78-.12*h);
    wash*=1.-.52*band(length(p-vec2(0.,-.026)),.073,.049);
    wash*=1.-.25*band(length((p-vec2(.012,.115))*vec2(.78,1.)),.089,.049);
    col=mix(env,vec3(.966,.977,1.)*(wash+brush)+.085*env,face);
@@ -254,15 +253,9 @@ void main(){
      col*=mix(vec3(1.),vec3(.10,.083,.072),smoothstep(.002,.105,-point.z));
      col+=dye*.041*action.z;
    }
-   if(kind<.5&&rad<.615&&d>1.1&&outside>1.04){
-     vec4 bead=texture2D(dew,p*vec2(.32,-.45)+.5);
-     vec2 uv=bead.rg*2.-1.;
-     vec3 wet=col*(.66-.26*uv.y)+.59*band(length(uv),.84,.125)+1.1*band(length(uv-vec2(-.3,.41)),0.,.17);
-     col=mix(col*(1.-.28*bead.a),wet,bead.b);
-   }
  }else{
    // Brushed flat lands between the rolled, highly specular edges.
-   float satin=.53+.17*cos(14.*p.x+1.4*p.y+sweep)+.15*band(p.x+.31*p.y,-.21,.09)
+   float satin=.57+.17*cos(14.*p.x+1.4*p.y+sweep)+.15*band(p.x+.31*p.y,-.21,.09)
      +.093*sin(11.*p.y+9.*p.x)+.05*sweep+brush;
    float facing=abs(dot(n,v));
    float broad=face;
@@ -283,9 +276,9 @@ void main(){
  gl_FragColor=vec4(max(vec3(.035),col)+.018*grain,1.);
 }`
 
-export function canEnd(can,sweep,flavor,dew){
+export function canEnd(can,sweep,flavor){
  const action={value:new T.Vector4()}
- const mat=new T.ShaderMaterial({uniforms:{action,sweep,flavor,dew:{value:dew}},
+ const mat=new T.ShaderMaterial({uniforms:{action,sweep,flavor},
    vertexShader,fragmentShader,side:T.DoubleSide})
  const lid=new T.Mesh(makeLid(),mat)
  lid.rotation.x=-Math.PI/2

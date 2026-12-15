@@ -29,7 +29,17 @@ export function soundBank(ctx,output){
      gain.gain.exponentialRampToValueAtTime(.00001,t+len)
      src.start(t);src.stop(t+len+.01)
    }
-   if(kind==='pop'){
+   if(kind==='pop'||kind==='uncork'){
+     if(kind==='uncork'){
+       // Pressure release followed by isolated splats on the glass.
+       tone(.041,158,44,.45,.17)
+       tone(.067,4100,1180,.69,.137,'hiss')
+       tone(.466,2360,390,1.54,.26,'hiss')
+       for(const [delay,hz] of [[.323,520],[.491,840],[.64,420],[.94,667],[1.13,352],[1.37,491]]){
+         tone(delay+.42,hz,hz*2.23,.104,.070)
+         tone(delay+.42,4300,960,.127,.095,'hiss')
+       }
+     }
      tone(0,2650,1100,.063,.19,'triangle')
      tone(.024,5660,3210,.18,.052)
      tone(.046,280,62,.34,.32)

@@ -1,7 +1,9 @@
+import {frothField,gasVertex} from './carbonation.js'
 // Surface motion in can radii. The same deformation is used for both the
 // entrance and exit interfaces of the closed Blender mesh.
 export const liquidVertex=`
- uniform float release,age,fall,clock,thin;
+ ${gasVertex}
+ uniform float release,age,fall,clock,thin,heroShot,headroom;
  #ifndef BEAD
  attribute vec3 rest,exposure0,exposure1;
  varying vec3 projectA,projectB;
@@ -13,6 +15,7 @@ export const liquidVertex=`
    return vec3(.5*w+xy/vec2(11.8,5.31),w);
  }
  varying vec3 parcel;
+ varying float membrane;
  #endif
  varying vec3 pos,norm,eye;
  varying float depth;
@@ -27,24 +30,72 @@ export const liquidVertex=`
     vec3 fit=vec3(mix(1.052,.556,thin),.918,1.)*(.36+.64*release);
     pos=position*fit;
     parcel=rest;
+    membrane=1.;
     projectA=exposure(exposure0);
     projectB=exposure(exposure1);
     pos.y+=.47*(1.-release)+.055*release-3.55*fall;
-    norm=normalize(normalMatrix*(normal/fit));
+    if(heroShot>.5){
+      // Reframe the cached crown relative to the open lid. The proxy,
+      // exit surface and glass all share this same rising sheet.
+      float lift=smoothstep(.0,.79,release);
+      float spread=.052+.83*release+.32*fall;
+      float u=clamp((position.y+2.63)/2.23,0.,1.);
+      float flare=.195+.62*u*u*(3.-2.*u)+.118*release;
+      float slope=.62*6.*u*(1.-u)/2.23;
+      fit=vec3(mix(.835,.513,thin)*spread*flare,(.099+.731*lift)*headroom,spread*flare);
+      pos=position*fit;
+      // Trailing folds unload at different times. Use material coordinates
+      // so that detached parcels fall consistently in the depth and colour passes.
+      float lobe=sin(1.44*rest.x-.57*rest.z)+.46*sin(3.*rest.x+rest.y);
+      float t=max(0.,sqrt(fall)-.103*lobe);
+      pos.y+=2.054+1.035*lift*headroom+1.32*fit.y-4.38*t*t;
+      pos.x+=.39*t*rest.x;
+      pos.z-=.27*(1.-release);
+      vec3 n=normal/fit;
+      n.y-=dot(n.xz,pos.xz)*slope/(fit.y*flare);
+
+      // A traveling ridge crosses the sheet as the pressure falls. Its
+      // gradient rotates both the exit normal and the reflected highlight.
+      float wave=2.26*pos.x+1.43*pos.z+8.4*age;
+      float curl=1.49*pos.x-.81*pos.z-4.9*age;
+      float H=lift*headroom;
+      pos.y+=H*(.174*sin(wave)+.269*sin(curl)-.115*pos.x-.038*pos.x*pos.x);
+      n.x-=n.y*H*(.393*cos(wave)+.401*cos(curl)-.115-.076*pos.x);
+      n.z-=n.y*H*(.249*cos(wave)-.218*cos(curl));
+      // Roll the thinnest margin forward rather than clipping its peaks.
+      float tip=max(0.,(pos.y-2.)/headroom-1.46);
+      float fold=1.+.42*tip;
+      pos.y-=headroom*tip*(1.-1./fold);
+      n.y*=fold*fold;
+      pos.x+=.116*lift*(pos.y-2.);
+      n.y-=.116*lift*n.x;
+      // Apertures open first on the stretched margins, then sweep in
+      // towards the source. Keep the test identical on all three passes.
+      vec3 k=rest*vec3(6.7,5.1,6.2);
+      float cell=sin(k.x+cos(k.y))+sin(k.y+.82*k.z)+cos(1.37*k.z-k.x);
+      cell+=.42*sin(k.y*2.4+k.x*1.9)+.27*cos(2.8*k.z-4.*k.y);
+      membrane=.853+.143*cell-.069*abs(rest.x)-1.55*smoothstep(.741,1.24,age-.051*lobe);
+      norm=normalize(normalMatrix*n);
+    }else norm=normalize(normalMatrix*(normal/fit));
   #endif
   vec4 p=modelViewMatrix*vec4(pos,1.);
   eye=-p.xyz;
   pos=(p.xyz-modelViewMatrix[3].xyz)/length(modelViewMatrix[0].xyz);
   depth=pos.z;
   gl_Position=projectionMatrix*p;
+  #ifdef BUBBLE_PASS
+    float gasOn=smoothstep(.19,.82,release)*(1.-smoothstep(.89,1.22,age));
+    entrain(rest-vec3(0.,.14*age,-.038*age),norm,membrane,age,gasOn);
+  #endif
  }`
 
 // Store view-space exit normals and 16-bit relative distance in RGBA8.
 // No floating point color-buffer extension is needed on mobile.
 export const exitFragment=`
  varying vec3 norm;
- varying float depth;
+ varying float depth,membrane;
  void main(){
+   if(membrane<0.)discard;
    vec3 n=normalize(norm);
    float z=clamp(depth*.08+.5,.001,.999);
    vec2 packedZ=fract(z*vec2(1.,255.));
@@ -56,10 +107,24 @@ export const exitFragment=`
    vec2 oct=n.z>=0.?n.xy:(1.-abs(n.yx))*mix(vec2(-1.),vec2(1.),step(vec2(0.),n.xy));
    gl_FragColor=vec4(oct*.5+.5,packedZ);
  }`
+// The falling edge of the hero wave passes behind the navigation.
+export const controlsMask=`
+ float controlsMask(vec2 uv){
+   float narrow=step(resolution.x,resolution.y);
+   float bottom=smoothstep(.108,.177,uv.y);
+   float copy=smoothstep(.238,.35,uv.x);
+   float top=1.-smoothstep(mix(.877,.68,narrow),mix(.933,.724,narrow),uv.y);
+   return top*bottom*mix(copy,1.,narrow);
+ }`
 export const glassFragment=`
- uniform float flavor,opacity,clock,age;
+ uniform float flavor,opacity,clock,age,heroShot;
+ ${frothField}
+ #ifdef AERATED
+ varying vec3 gasCoord;
+ #endif
  #ifndef BEAD
  varying vec3 parcel;
+ varying float membrane;
  #endif
  uniform sampler2D behind,backWall,pool;
  #ifndef BEAD
@@ -93,6 +158,7 @@ export const glassFragment=`
  }
  #endif
  uniform vec2 resolution;
+ ${controlsMask}
  varying vec3 pos,norm,eye;
  varying float depth;
  // Filter narrow emitters over the pixel footprint as crests turn edge-on.
@@ -197,6 +263,10 @@ export const glassFragment=`
  }
  vec3 backdrop(vec2 uv){
    vec2 p=uv-vec2(.5,.53);
+   if(heroShot>.5){
+     vec3 sun=flavor>1.5?vec3(.43,.99,.57):flavor>.5?vec3(1.,.414,.572):vec3(1.,.614,.006);
+     return mix(sun,vec3(1.,.96,.78),.51*exp(-dot(p,p)*15.));
+   }
    float r=length(p)*1.38;
    float rays=smoothstep(.78,.92,cos(30.*atan(p.y,p.x)+age*8.));
    vec3 col=mix(vec3(.13,.037,.49),vec3(.019,.005,.188),smoothstep(.0,.94,r));
@@ -208,16 +278,17 @@ export const glassFragment=`
    return sqrt(min(x,vec3(.68))+.32*(1.-exp(-max(x-.68,0.)*3.125)));
  }
  void main(){
-   vec3 V=normalize(eye);
+   vec3 V=heroShot>.5?vec3(0.,0.,1.):normalize(eye);
    vec3 N=normalize(norm);
    if(dot(N,V)<0.)N=-N;
    vec2 uv=gl_FragCoord.xy/resolution;
-   vec2 pix=vec2(resolution.y/resolution.x,1.)*lens.x/max(1.,lens.y-depth);
+   vec2 pix=vec2(resolution.y/resolution.x,1.)*lens.x/(heroShot>.5?1.:max(1.,lens.y-depth));
    vec3 dye=flavor>1.5?vec3(.53,1.,.034):flavor>.5?vec3(1.,.18,.055):vec3(1.,.515,.027);
    #ifndef BEAD
+     if(membrane<0.)discard;
      vec3 q=parcel*7.8+vec3(clock*.15,.36*age,-clock*.18);
      vec3 g=vec3(field(q),field(q.yzx+11.),field(q.zxy-7.))-.5;
-     N=normalize(N+.046*g);
+     N=normalize(N+mix(.046,.013,heroShot)*g);
    #endif
    vec3 origin=pos;
    vec3 mirror=reflect(-V,N);
@@ -243,7 +314,21 @@ export const glassFragment=`
      float rim=1.-smoothstep(.15,.83,dot(V,N));
      float edge=smoothstep(.0,.65,front*4.+glint+caustic+.68*rim);
      float alpha=mix(.067+.93*edge,.89+.11*edge,bg.a);
-     gl_FragColor=vec4(film(c),opacity*alpha);
+     if(heroShot>.5){
+       float meniscus=band(dot(N,V)-.43,.13);
+       c*=1.-.78*meniscus;
+       c+=glint*3.1+caustic+.89*band(dot(N,V)-.16,.074);
+       alpha=max(alpha,.54+.39*meniscus);
+       #ifdef AERATED
+         float gas=smoothstep(.31,.84,pockets(gasCoord,age)+.2*(1.-gasCoord.y));
+         vec4 cells=wetCells(gasCoord.xy*.85+gasCoord.z*.34,age);
+         float froth=gas*(.33+.63*cells.a);
+         vec3 frosted=scum(cells,sqrt(dye),gas,.61+.32*N.y);
+         c=mix(c,frosted*frosted,.87*froth);
+         alpha=mix(alpha,.965,froth);
+       #endif
+     }
+     gl_FragColor=vec4(film(c),opacity*alpha*mix(1.,controlsMask(uv),heroShot));
    #else
      // Project a ray inside the liquid, solve against the exit depth, and
      // reject disoccluded samples that jump onto a different fold.
@@ -296,6 +381,13 @@ export const glassFragment=`
      float ridge=smoothstep(.16,.8,1.-dot(N,V));
      float reflection=max(refl.a,fruit.a);
      float live=max(bg.a,max(label.a,pulp.a))*(1.-softTIR)*(1.-front);
+     // The scroll studio has a violet cyclorama. For a shake, preserve
+     // the Cycles highlights and exchange that fill for the flavour colour.
+     if(heroShot>.5){
+       float light=dot(baked.rgb,vec3(.36,.49,.15));
+       vec3 honey=mix(dye,vec3(1.),.13+.82*smoothstep(.58,.94,light));
+       baked.rgb=mix(honey*clamp(.21+light*1.21,.07,1.25),baked.rgb,.13);
+     }
      vec3 plateColor=pow(baked.rgb,vec3(2.25));
      float dark=1.-smoothstep(.17,.81,max(plateColor.r,plateColor.g));
      plateColor*=1.-dark*.19;
@@ -303,14 +395,14 @@ export const glassFragment=`
      float window=(1.-.85*bright)*(1.-.54*ridge);
      vec3 transmission=mix(env*absorb,dye*(.21+.49*poolLight),softTIR);
      vec3 fallback=mix(transmission+.12*dye, spec,front);
-     vec3 color=mix(fallback,plateColor,baked.a*.972);
+     vec3 color=mix(fallback,plateColor,baked.a*mix(.972,.71,heroShot));
      color=mix(color,env*absorb,.83*live*window);
-     color+=spec*front*(.16+.72*reflection);
+     color+=spec*front*(.16+.72*reflection)*(1.-heroShot*.55);
      float gleam=band(mirror.y-.15*mirror.x+.24,.023)+band(mirror.x+.71,.037);
-     color+=vec3(.93,.963,1.)*gleam*(.13+.63*ridge);
+     color+=vec3(.93,.963,1.)*gleam*(.13+.63*ridge)*(1.-heroShot*.73);
      color+=dye*(.028*body+.36*poolLight*poolLight+.16*ridge);
      color+=tint*(.44*band(dto.y+.55+.16*dto.x,.046)+.34*band(dto.x+.44-.17*dto.y,.034))*(.11+.38*body);
-     color+=.023*studio(exitPos,dto)*tint*(.2+.58*body);
+     color+=.023*studio(exitPos,dto)*tint*(.2+.58*body)*(1.-.75*heroShot);
      // Pockets of entrained fizz travel with the folds.
      vec3 fizz=parcel*vec3(23.,26.,22.)+vec3(0.,-clock*.45,0.);
      vec3 cell=floor(fizz);
@@ -323,6 +415,46 @@ export const glassFragment=`
      color+=tint*foam*(.08+.62*band(radius-.25,.078)+1.78*band(length(local+vec2(.12,-.155)),.117));
      color+=vec3(.88,.95,1.)*.35*band(mirror.z+.03,.096)*(.33+.54*ridge);
      color*=1.-.19*dark*skirt;
-     gl_FragColor=vec4(film(color),opacity*(.73+.27*smoothstep(.09,.79,max(color.r,color.g))));
+     float lather=0.;
+     if(heroShot>.5){
+       // Preserve clear windows between folds and keep the central sleeve visible.
+       float clear=smoothstep(.18,.72,N.z)*(1.-softTIR*.68);
+       vec3 transmitted=mix(env*mix(absorb,vec3(1.),.57),dye*vec3(.74,.81,.71),softTIR*.72);
+       float glass=clamp((.28+.79*max(bg.a,label.a))*clear,0.,.91);
+       float glancing=1.-abs(dot(N,V));
+       vec3 caramel=absorb*mix(vec3(.87,.88,.94),dye,.24);
+       color=mix(color*.51,transmitted*caramel,glass*.78);
+       color=mix(color,env*mix(vec3(.98),caramel,.46),.31*clear);
+       color+=.32*front*spec*glancing;
+       color*=1.-.47*band(mirror.x+.16*mirror.z-.31,.141);
+       float fringe=1.-smoothstep(.0,.088,membrane);
+       color+=fringe*(vec3(.81,.69,.57)+.86*front);
+       color+=tint*foam*(.46+1.6*band(radius-.24,.071));
+       color*=1.-.36*band(mirror.y+.21*mirror.x-.47,.124);
+       float lip=1.-smoothstep(.14,.53,N.z);
+       color=mix(color,vec3(1.,.97,.78),.195*lip);
+       color+=.27*band(N.z-.15,.07)+.036*dye*(1.-lip);
+       float wave=smoothstep(1.62,3.1,depth)*(1.-live*.7);
+       color=mix(color,env*.53+.34*dye,.29*wave);
+       color+=.23*wave*band(N.y+.23,.132);
+       color+=.032*dye*body+.085*tint*band(mirror.y-.25,.041);
+       color*=1.-.42*band(mirror.x+.16*mirror.y-.45,.076);
+       color+=vec3(1.,.94,.84)*(.09*gleam+.29*band(mirror.y-.73,.048));
+       // Entrained air is concentrated in folds and collects around
+       // the receding edges of a tear. The thin centre transmits the set.
+       vec3 carrier=parcel+vec3(0.,-.14*age,.038*age);
+       vec2 st=carrier.xy*vec2(.59,.49)+carrier.z*vec2(.17,-.21);
+       vec4 frosted=wetCells(st,age);
+       float roller=pockets(carrier,age);
+       float burden=roller+.26*ridge+.16*body+.21*fringe-.21*clear;
+       float breakup=smoothstep(.87,1.24,age);
+       float head=smoothstep(.52,.96,burden-.24*breakup);
+       lather=clamp(head*(.65+.39*frosted.a)+.09*foam,0.,1.);
+       vec3 milky=scum(frosted,sqrt(dye),head,.58+.39*N.y-.13*N.x);
+       color=mix(color,milky*milky,.86*lather);
+       color+=.08*frosted.g*head+.108*front*spec*head;
+       color*=1.-.174*band(head-.26,.19);
+     }
+     gl_FragColor=vec4(film(color),opacity*mix(1.,controlsMask(uv),heroShot)*mix((.73+.27*smoothstep(.09,.79,max(color.r,color.g)))*(1.-heroShot*.56*smoothstep(.49,.95,N.z)),.987,lather));
    #endif
  } `
